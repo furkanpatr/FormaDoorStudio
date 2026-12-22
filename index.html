@@ -90,7 +90,7 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,94vw);color:inhe
 <section><div class="row"><h2>Kol ve aksesuar</h2><small id="metal"></small></div><div class="grid metals" id="metals"></div></section>
 <details><summary><i data-i="size"></i>Ölçüler<small id="dims"></small><i data-i="down"></i></summary><div class="fields"><label>En (cm)<select id="wide"><option>90</option><option selected>100</option><option>110</option><option>120</option></select></label><label>Boy (cm)<select id="tall"><option>200</option><option selected>210</option><option>220</option><option>230</option><option>240</option></select></label></div></details>
 <details><summary><i data-i="door"></i>Açılış yönü<small id="side"></small><i data-i="down"></i></summary><div class="fields"><label>Dışarıdan bakıldığında<select id="hinge"><option value="1">Sol menteşe</option><option value="-1">Sağ menteşe</option></select></label></div></details>
-<details><summary><i data-i="key"></i>Kilit sistemi<small id="lockText"></small><i data-i="down"></i></summary><div class="fields"><label>Kilit seçimi<select id="lock"><option>Mekanik</option><option>Akıllı kilit</option></select></label></div></details>
+<details><summary><i data-i="key"></i>Kilit sistemi<small id="lockText"></small><i data-i="down"></i></summary><div class="fields"><label>Kilit seçimi<select id="lock"><option>Mekanik</option><option>Akıllı kilit</option></select></label><button id="lockToggle" type="button" style="padding:12px;border-radius:10px;background:#e6ede9;color:#153931;align-self:end">Kapıyı kilitle</button></div></details>
 </div><footer><div><small>Örnek fiyat</small><strong id="price"></strong></div><button class="dark" id="quote">Teklifi gör<i data-i="arrow"></i></button></footer></aside></main>
 <dialog id="modal"></dialog><div id="toast" hidden></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -2178,6 +2178,64 @@ function reliefMesh(s,w,h,leaf,j){
  return panel
 }
 
+function productLockPoint(s,w,h){
+ const [l,t,r,b]=s.bounds
+ const locks=s.locks.filter(Boolean)
+ const y=([x,v])=>h*(b-v)/(b-t)
+ const best=locks.sort((a,b)=>Math.abs(y(a)-1.02)-Math.abs(y(b)-1.02))[0]
+ const inset=best?Math.max(.062,Math.min(.112,w*(.5-Math.abs((best[0]-l)/(r-l)-.5)))):.076
+ let height=best?Math.min(1.21,Math.max(.86,y(best))):1.02
+ if(s.grip&&s.bar.horizontal&&Math.abs(y(s.grip)-height)<.2)height=y(s.grip)>.98?y(s.grip)-.21:y(s.grip)+.21
+ return {x:s.side*(w/2-inset),height}
+}
+function addLocks(s,w,h,metal,leaf,inner){
+ const {x,height}=productLockPoint(s,w,h),y=height-h/2
+ const base=group(leaf,x,y,.049)
+ base.name=inner?'İç kilit':st.lock?'Akıllı kilit':'Mekanik kilit'
+ function disk(m,parent,z,r,d){return cyl(parent,m,0,0,z,r,d,PI/2)}
+ const glass=addLocks.glass??=mat(0x0c1217,{roughness:.19,metalness:.28})
+ const dark=addLocks.dark??=mat(0x131816,{roughness:.47,metalness:.4})
+ if(inner){
+  disk(dark,base,.005,.04,.014);disk(metal,base,.014,.036,.01)
+  disk(dark,base,.023,.022,.012)
+  const thumb=box(base,metal,0,0,.037,.056,.015,.023,true)
+  thumb.name='İç mandal';thumb.rotation.z=doorLocked?PI/2:0
+ }else if(st.lock){
+  box(base,dark,0,0,.005,.084,.252,.018,true)
+  box(base,metal,0,0,.016,.081,.248,.014,true)
+  box(base,glass,0,0,.025,.072,.238,.01,true)
+  if(!addLocks.pad){
+   const c=document.createElement('canvas');c.width=300;c.height=560
+   const g=c.getContext('2d');g.font='bold 60px Arial';g.fillStyle='#edffff';g.textAlign='center'
+   for(let i=0;i<12;i++)g.fillText('123456789*0#'[i],50+100*(i%3),90+Math.floor(i/3)*132)
+   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+   addLocks.pad=flat(0xffffff,{map:tex,transparent:true,depthWrite:false})
+   addLocks.light=[flat(0x60f6c0),flat(0xff795a)]
+  }
+  const pad=rect(base,addLocks.pad,0,.02,.031,.059,.13)
+  pad.scale.x*=leaf.scale.x;pad.name='Tuş takımı'
+  const light=rect(base,addLocks.light[+doorLocked],0,.098,.031,.041,.005);light.name='Kilit ışığı'
+  const sensor=group(base,0,-.078,0)
+  disk(metal,sensor,.032,.023,.006);disk(dark,sensor,.036,.019,.005);disk(glass,sensor,.039,.014,.003)
+ }else{
+  const rose=parent=>{
+   if(s.square)box(parent,metal,0,0,.009,.078,.078,.023,true)
+   else disk(metal,parent,.009,.039,.023)
+   disk(dark,parent,.023,.024,.007);disk(metal,parent,.028,.018,.006)
+   const slot=box(parent,dark,0,0,.032,.0045,.024,.003)
+   slot.name='Anahtar yuvası';slot.rotation.z=doorLocked?PI/2:0
+  }
+  rose(base)
+  if(s.locks.filter(Boolean).length>1)rose(group(leaf,x,Math.min(h-.18,height+.50)-h/2,.049))
+ }
+ if(s.eye){
+  const eye=group(leaf,0,1.55-h/2,.05)
+  eye.name='Dürbün'
+  disk(dark,eye,.001,.021,.008);disk(metal,eye,.006,.019,.007)
+  disk(dark,eye,.011,.012,.004);disk(glass,eye,.014,.009,.004)
+ }
+}
+
 const catalog=[],entry=()=>catalog[st.model-3],manufacturer=!document.getElementById('snapshot')
 const safeName=n=>String(n).replace(/[^\p{L}\p{N} ._()·-]/gu,'').trim().slice(0,42)||'Yeni kapı'
 const labelFinish=()=>entry()&&st.source?'Ürün yüzeyi':surfs[st.wood]
@@ -2188,7 +2246,7 @@ function setProduct(i){
   st.hinge=next?.initial.side??1;st.source=!!next;st.product=next?.id
  }
  st.model=i
- if(next!==now){stop();inside=false;cancelShot()}
+ if(next!==now){doorLocked=false;stop();inside=false;cancelShot()}
  apply(next!==now)
 }
 function renderProducts(){
@@ -2216,6 +2274,8 @@ function addProductFace(j,w,h,metal,finish){
  rear.position.z=-leaf.position.z
  rear.scale.z=-1
  face.add(rear)
+ addLocks(s,w,h,metal,leaf,false)
+ addLocks(s,w,h,metal,rear,true)
 }
 function buildFittings(s,w,h,metal,leaf){
  const [l,t,r,b]=s.bounds,dx=w/(r-l),dy=h/(b-t)
@@ -2225,10 +2285,7 @@ function buildFittings(s,w,h,metal,leaf){
   const o=new T.Mesh(g,m);o.name=name;o.position.set(x,y,z);o.receiveShadow=o.castShadow=true;p.add(o);return o
  }
  const box=(p,name,m,x,y,z,a,c,d)=>place(p,name,new RoundedBoxGeometry(a,c,d,1,Math.min(.0026,a*.2,c*.2,d*.22)),m,x,y,z)
-  function disc(name,m,x,y,z,rad,d){
-  const o=place(leaf,name,new T.CylinderGeometry(rad,rad,d,32),m,X(x),Y(y),z);o.rotation.x=Math.PI/2
- }
- if(s.grip){
+  if(s.grip){
   const [x,y]=s.grip,a=s.bar.w*(s.bar.horizontal?dy:dx),c=s.bar.h*(s.bar.horizontal?dx:dy);
   if(s.bar.horizontal){
    for(let d of [-1,1])box(leaf,'Kol bağlantısı',ink,X(x)+d*c*.39,Y(y),.082,.03,.027,.084);
@@ -2244,19 +2301,16 @@ function buildFittings(s,w,h,metal,leaf){
   }
  }
  }
- s.locks.filter(Boolean).forEach(([x,y])=>{
-  if(s.square)box(leaf,'Rozet',ink,X(x),Y(y),.063,.083,.083,.024);
-  else disc('Rozet',silver,x,y,.06,.04,.026);
-  disc('Kilit',s.square?silver:ink,x,y,.076,.019,.009);
-  box(leaf,'Anahtar deliği',s.square?ink:silver,X(x),Y(y)-.004,.082,.004,.021,.004)
- });
- if(s.eye){disc('Dürbün',silver,...s.eye,.059,.022,.019);disc('Lens',ink,...s.eye,.071,.014,.01)}
 
 }
 function focusTarget(kind,w,h){
  const s=entry()?.initial
  if(!s)return null
- const xy=kind==='key'?s.locks.find(Boolean):s.grip
+ if(kind==='key'){
+  const {x,height}=productLockPoint(s,w,h)
+  return [x*s.side,height+.026,-.09,-st.hinge*.24,st.lock?.73:.56]
+ }
+ const xy=s.grip
  if(!xy)return null
  const [l,t,r,b]=s.bounds
  return [s.side*w*((xy[0]-l)/(r-l)-.5),h*(b-xy[1])/(b-t)+.026,-.075,-st.hinge*.39,kind==='key'?.62:.94]
@@ -2268,8 +2322,8 @@ function choices(id,list,field,html){$(id).innerHTML=list.map((n,i)=>'<button ti
 function models(){if(!catalog.length)return; choices('models',names,'model',(n,i)=>'><img alt="" src="'+(catalog[i-3]?.thumb||'')+'"><span>'+n+'</span>');for(let i=0;i<3;i++)$('models').firstElementChild.remove()}
 function refresh(){models();choices('woods',surfs,'wood',(n,i)=>'style="background-image:url('+ASSETS[woods[i]]+')" >');choices('metals',metals,'metal',(n,i)=>'style="background:linear-gradient(120deg,#0004,transparent 30%,#fff6 47%,transparent 66%,#0003),'+colors[i]+'">');
 $('originalFinish').hidden=!entry();$('originalFinish').setAttribute('aria-pressed',!!st.source);$('finish').textContent=labelFinish();$('metal').textContent=metals[st.metal];$('price').textContent=tl(amount());$('wide').value=st.w;$('tall').value=st.h;$('hinge').value=st.hinge;$('lock').selectedIndex=st.lock;$('dims').textContent=st.w+' × '+st.h+' cm';$('side').textContent=st.hinge==1?'Sol menteşe':'Sağ menteşe';$('lockText').textContent=$('lock').value;
-$('front').classList.toggle('active',!inside);$('back').classList.toggle('active',inside);$('back').title=entry()?'Ön yüzün aynalanmış görünümü':'İç cephe';$('open').innerHTML=icon('door')+(opened?'Kapıyı kapat':'Kapıyı aç')}
-function apply(resetView=false){original=false;const shot=currentShot;build();refresh();if(resetView)home();else if(shot!=='all')$('shot').onchange();draw();paintHouse()}
+$('front').classList.toggle('active',!inside);$('back').classList.toggle('active',inside);$('back').title=entry()?'Ön yüzün aynalanmış görünümü':'İç cephe';$('open').innerHTML=icon('door')+(doorLocked?'Kilidi aç':opened?'Kapıyı kapat':'Kapıyı aç')}
+function apply(resetView=false){original=false;const shot=currentShot;build();refresh();if(resetView)home();else if(shot!=='all')$('shot').onchange();draw();paintHouse();updateLockControls()}
 $('wide').onchange=()=>{st.w=+$('wide').value;apply()};$('tall').onchange=()=>{st.h=+$('tall').value;apply(true)};$('hinge').onchange=()=>{st.hinge=+$('hinge').value;apply()};$('lock').onchange=()=>{st.lock=$('lock').selectedIndex;apply()};
 $('front').onclick=()=>{inside=false;refresh();home()};$('back').onclick=()=>{inside=true;refresh();home()};
 $('home').onclick=home;
@@ -2534,7 +2588,7 @@ function paintHouse(){
  $('tip').textContent=editing?'Noktaları kapı kasasının dış köşelerine sürükleyin':original?'Mevcut kapınız':names[st.model]+' · '+(angle>.02?'Örnek iç mekân':automatic?'Otomatik yerleşim':'Elle hizalandı')
  $('swing').hidden=editing||original
  $('swing').textContent=opened?'Kapat':'Kapıyı aç'
- $('swing').setAttribute('aria-pressed',opened)
+ $('swing').setAttribute('aria-pressed',opened);updateLockControls()
  $('beforeHome').hidden=editing;$('beforeHome').textContent=original?'Sonra':'Önce'
  $('alignHome').textContent=editing?'Uygula':'Hizala'
  $('newPhoto').textContent='Değiştir'
@@ -2597,6 +2651,34 @@ async function loadEntry(file){
 }
 new ResizeObserver(()=>paintHouse()).observe(surface)
 
+
+let doorLocked=false
+const toggle=$('lockToggle')
+function updateLockControls(){
+ toggle.textContent=doorLocked?'Kilidi aç':'Kapıyı kilitle'
+ toggle.setAttribute('aria-pressed',String(doorLocked))
+ if(doorLocked){
+  $('open').textContent='Kilidi aç'
+  $('swing').textContent='Kilidi aç'
+ }
+}
+toggle.onclick=()=>{
+ if(opened||angle){stop();updateAngle()}
+ doorLocked=!doorLocked
+ apply()
+}
+for(const id of ['open','swing']){
+ const handler=$(id).onclick
+ $(id).onclick=()=>doorLocked?toggle.click():handler()
+}
+const resetStudio=$('reset').onclick
+$('reset').onclick=()=>{doorLocked=false;resetStudio()}
+$('lock').onchange=()=>{
+ st.lock=$('lock').selectedIndex
+ if(opened||angle){stop();updateAngle()}
+ apply()
+ if(!atHome&&currentShot!=='key'){$('shot').value='key';$('shot').onchange()}
+}
 
 $('originalFinish').onclick=()=>{st.source=true;apply()}
 const dataProducts=JSON.parse($('snapshot').textContent,(k,v)=>v?.bytes?Uint8Array.from(atob(v.bytes),c=>c.charCodeAt(0)):v)
