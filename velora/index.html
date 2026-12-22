@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f6f1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Velora Çelik Kapı — Kayseri | Örnek firma sitesi</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body id="bas">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="mark" viewBox="0 0 40 44"><path fill="currentColor" stroke="none" d="M1 3h8l11 26L31 3h8L20 43zM14 3h12l-6 15z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+</svg>
+<header>
+<a class="brand" href="#bas"><svg><use href="#mark"/></svg><span>VELORA<small>ÇELİK KAPI</small></span></a>
+<nav id="links"><a href="#koleksiyon">Koleksiyon</a><a href="#velora">Hakkımızda</a><a href="#sorular">Sık sorulanlar</a></nav>
+<button class="outline" data-studio>3D Showroom <svg><use href="#diagonal"/></svg></button>
+<button id="menu" aria-controls="links" aria-expanded="false" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
+</header>
+<main>
+<section class="hero">
+<div class="intro">
+<div class="eyebrow">KAYSERİ &nbsp; / &nbsp; ÇELİK KAPI</div>
+<h1>İlk izlenim<br><em>kapıda başlar.</em></h1>
+<p>Ahşabın sıcaklığını çeliğin gücüyle buluşturun. Yüzeyden kapı koluna, her detayı evinize göre seçin.</p>
+<div class="choices">
+<button class="primary" data-studio><svg><use href="#box"/></svg>Kapını tasarla</button>
+<a href="#koleksiyon">Modelleri gör <svg><use href="#arrow"/></svg></a>
+</div>
+</div>
+<figure aria-label="Öne çıkan kapılar">
+<img id="heroImage" src="arven.webp" width="1350" height="1160" alt="Arven doğal ceviz çelik kapı" fetchpriority="high">
+<figcaption>
+<div aria-live="polite"><b id="heroName">Arven</b><span id="heroFinish">Doğal ceviz</span></div>
+<div class="controls"><span id="count">01 / 04</span><button id="prev" aria-label="Önceki model"><svg><use href="#arrow"/></svg></button><button id="next" aria-label="Sonraki model"><svg><use href="#arrow"/></svg></button></div>
+</figcaption>
+</figure>
+</section>
+<section id="koleksiyon" class="block">
+<div class="eyebrow">VELORA KOLEKSİYONU</div>
+<div class="line"><h2>Seçili modeller</h2><button class="link" data-studio>Tüm modelleri keşfet <svg><use href="#diagonal"/></svg></button></div>
+<div id="cards"></div>
+</section>
+<section id="velora">
+<img src="detail.webp" alt="Ceviz kaplamalı Arven kapısının pirinç kolu ve yüzey detayı" width="1100" height="840" loading="lazy">
+<div><div class="eyebrow">VELORA HAKKINDA</div>
+<h2>Kayseri’den<br><em>evinize.</em></h2>
+<p>Velora’da çelik kapılarımızı evin mimarisinin bir parçası olarak tasarlıyoruz. Doğal ahşap tonlarını, sade çizgileri ve metal detayları aynı koleksiyonda bir araya getiriyoruz.</p>
+<p>3D showroom’da kapıyı açın, iki yüzünü de inceleyin. “Evimde Gör” ile seçiminizi kendi girişinizde deneyin.</p>
+<button class="primary" data-studio>Showroom’a gir <svg><use href="#arrow"/></svg></button></div>
+</section>
+<section id="sorular" class="block">
+<h2>Sık sorulanlar</h2>
+<div>
+<details><summary>Kapıyı kendi evimde nasıl görebilirim?</summary><p>Showroom’da “Evimde Gör”ü seçin. Kamerayla kapınızı kadraja alın veya bir fotoğraf seçin. Gerekirse köşeleri elle hizalayın. Görünüm yaklaşık bir ön izlemedir.</p></details>
+<details><summary>Kapı ölçülerini değiştirebilir miyim?</summary><p>Ölçüler sekmesinden eni, boyu ve açılış yönünü seçin. Üretimden önce kesin ölçüler yerinde doğrulanmalıdır.</p></details>
+<details><summary>Nasıl teklif isteyebilirim?</summary><p>Modelinizi seçtikten sonra “Teklif iste”ye dokunun. Tasarım özetini PDF olarak kaydedebilir veya mesajı kopyalayabilirsiniz. Bu örnek sitede gerçek gönderim yapılmaz.</p></details>
+</div>
+</section>
+</main>
+<footer><span>Velora Çelik Kapı · Kayseri</span><span>FORMA entegrasyon demosu · Kurgusal firma</span><a href="#bas">Yukarı ↑</a></footer>
+<dialog id="studio" aria-label="Velora 3D Showroom">
+<div class="bar"><button id="back"><svg><use href="#arrow"/></svg>Siteye dön</button><span>3D SHOWROOM</span><a id="external" target="_blank" rel="noopener">Yeni sekme <svg><use href="#diagonal"/></svg></a></div>
+<div id="mount"><div role="status">Showroom hazırlanıyor…</div></div>
+</dialog>
+<script src="site.js"></script>
+</body>
+</html>

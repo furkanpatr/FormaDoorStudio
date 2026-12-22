@@ -1,0 +1,49 @@
+const models=[
+ [0,'Arven','Doğal ceviz','arven.webp'],
+ [1,'Sedir','Antrasit','sedir.webp'],
+ [2,'Nova','Açık meşe','nova.webp'],
+ [11,'Dora','Rustik çam','dora.webp']
+]
+const el=id=>document.getElementById(id)
+let active=0
+const studio=el('studio')
+function choose(i){
+ active=(i+models.length)%models.length
+ const [,name,finish,src]=models[active]
+ el('heroName').textContent=name;el('heroFinish').textContent=finish
+ el('heroImage').src=src;el('heroImage').alt=name+' · '+finish+' çelik kapı'
+ el('count').textContent='0'+(active+1)+' / 04'
+}
+el('prev').onclick=()=>choose(active-1)
+el('next').onclick=()=>choose(active+1)
+function openStudio(i){
+ const url=new URL('../s/velora/index.html',location.href)
+ url.searchParams.set('model','studio-v1-'+models[i][0])
+ const frame=document.createElement('iframe')
+ frame.title='Velora · '+models[i][1]+' tasarım stüdyosu'
+ frame.allow='camera; fullscreen; clipboard-write'
+ frame.allowFullscreen=true
+ frame.src=url.href
+ el('external').href=url.href
+ el('mount').append(frame)
+ studio.showModal()
+ document.documentElement.classList.add('immersive')
+}
+studio.onclose=()=>{
+ el('mount').querySelector('iframe')?.remove()
+ document.documentElement.classList.remove('immersive')
+}
+el('back').onclick=()=>studio.close()
+document.querySelectorAll('[data-studio]').forEach(button=>button.onclick=()=>openStudio(active))
+models.forEach(([,name,finish,src],i)=>{
+ const card=document.createElement('button')
+ card.setAttribute('aria-label',name+' modelini 3D tasarla')
+ card.innerHTML='<div><img loading="lazy" src="'+src+'" alt=""></div><strong>'+name+'</strong><svg><use href="#diagonal"/></svg><span>'+finish+'</span>'
+ card.onclick=()=>openStudio(i)
+ el('cards').append(card)
+})
+const menu=el('menu')
+function showMenu(show){menu.setAttribute('aria-expanded',String(show));el('links').classList.toggle('visible',show)}
+menu.onclick=()=>showMenu(menu.getAttribute('aria-expanded')!=='true')
+document.addEventListener('click',e=>{if(!menu.contains(e.target))showMenu(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false)})
