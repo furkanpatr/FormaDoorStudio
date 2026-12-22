@@ -7,6 +7,22 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>Velora Çelik Kapı — Kayseri | Örnek firma sitesi</title>
 <link rel="stylesheet" href="site.css">
+<style id="velora-boot-style">
+#veloraBoot{position:absolute;inset:0;z-index:1000;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#302c24 0,#1d1d1a 42%,#131413 90%);color:#faf4e9;font:500 13px/1.5 Manrope,system-ui,sans-serif;transition:opacity .32s ease}
+#veloraBoot[hidden]{display:none}
+#veloraBoot.ready{opacity:0;pointer-events:none}
+#veloraBoot svg{display:block;width:49px;height:54px;margin:0 0 20px;stroke:none;fill:#dec396}
+#veloraBoot strong{font:650 27px/1.2 Manrope,system-ui,sans-serif;color:#fffaf1;letter-spacing:.26em;padding-left:.26em}
+#veloraBoot small{font:500 10px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.51em;padding-left:.51em;color:#d6c4a7;margin-top:7px}
+#veloraBoot i{display:block;width:164px;height:2px;overflow:hidden;background:#ffffff1f;margin:42px 0 18px}
+#veloraBoot i:after{content:'';display:block;height:100%;background:linear-gradient(90deg,transparent,#efd8b3,transparent);animation:veloraLine 1.55s ease-in-out infinite}
+@keyframes veloraLine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#veloraBoot span{color:#dfd9ce;text-align:center;letter-spacing:.025em;padding:0 16px}
+#veloraBoot button{background:transparent;color:#ead2a8;border:1px solid #dfc39180;border-radius:25px;font:inherit;cursor:pointer;padding:10px 20px;margin-top:18px}
+#veloraBoot button[hidden]{display:none}
+#veloraBoot.failed i:after{animation:none}
+@media(prefers-reduced-motion:reduce){#veloraBoot{transition:none}#veloraBoot i:after{animation:none}}
+</style>
 </head>
 <body id="bas">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -65,8 +81,13 @@
 <footer><span>Velora Çelik Kapı · Kayseri</span><span>FORMA entegrasyon demosu · Kurgusal firma</span><a href="#bas">Yukarı ↑</a></footer>
 <dialog id="studio" aria-label="Velora 3D Showroom">
 <div class="bar"><button id="back"><svg><use href="#arrow"/></svg>Siteye dön</button><span>3D SHOWROOM</span><a id="external" target="_blank" rel="noopener">Yeni sekme <svg><use href="#diagonal"/></svg></a></div>
-<div id="mount"><div role="status">Showroom hazırlanıyor…</div></div>
+<div id="mount"><div id="veloraBoot">
+<svg aria-hidden="true" viewBox="0 0 40 44"><path d="M1 3h8l11 26L31 3h8L20 43zM14 3h12l-6 15z"/></svg>
+<strong>VELORA</strong><small>ÇELİK KAPI</small>
+<i aria-hidden="true"></i><span role="status">Showroom hazırlanıyor…</span>
+<button type="button" hidden>Tekrar dene</button>
+</div></div>
 </dialog>
-<script src="site.js"></script>
+<script src="site.js?v=boot1"></script>
 </body>
 </html>

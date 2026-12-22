@@ -16,20 +16,52 @@ function choose(i){
 }
 el('prev').onclick=()=>choose(active-1)
 el('next').onclick=()=>choose(active+1)
+const boot=el('veloraBoot'),retry=boot.querySelector('button'),statusLine=boot.querySelector('span')
+let pending,timeoutId
+function finishLoad(frame,failed){
+ if(frame!==pending||!studio.open)return
+ clearTimeout(timeoutId)
+ if(failed){
+  boot.className='failed'
+  statusLine.textContent='Showroom açılamadı. Bağlantınızı kontrol edin.'
+  retry.hidden=false
+  return
+ }
+ pending=null
+ frame.inert=false
+ frame.removeAttribute('aria-hidden')
+ retry.hidden=true
+ boot.className='ready'
+ setTimeout(()=>{if(boot.classList.contains('ready'))boot.hidden=true},350)
+}
+window.addEventListener('message',e=>{
+ if(!pending||e.source!==pending.contentWindow||e.origin!==new URL(pending.src).origin)return
+ if(e.data==='velora:ready'||e.data==='velora:error')finishLoad(pending,e.data==='velora:error')
+})
 function openStudio(i){
+ clearTimeout(timeoutId)
+ el('mount').querySelector('iframe')?.remove()
+ boot.hidden=false;boot.className=''
+ statusLine.textContent='Showroom hazırlanıyor…'
+ retry.hidden=true;retry.onclick=()=>openStudio(i)
  const url=new URL('../s/velora/index.html',location.href)
+ url.searchParams.set('v','boot1')
  url.searchParams.set('model','studio-v1-'+models[i][0])
  const frame=document.createElement('iframe')
+ pending=frame;frame.inert=true;frame.setAttribute('aria-hidden','true')
+ frame.onerror=()=>finishLoad(frame,true)
  frame.title='Velora · '+models[i][1]+' tasarım stüdyosu'
  frame.allow='camera; fullscreen; clipboard-write'
  frame.allowFullscreen=true
  frame.src=url.href
  el('external').href=url.href
  el('mount').append(frame)
- studio.showModal()
+ if(!studio.open)studio.showModal()
+ timeoutId=setTimeout(()=>finishLoad(frame,true),60000)
  document.documentElement.classList.add('immersive')
 }
 studio.onclose=()=>{
+ pending=null;clearTimeout(timeoutId)
  el('mount').querySelector('iframe')?.remove()
  document.documentElement.classList.remove('immersive')
 }

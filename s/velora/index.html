@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><title>Forma — Çelik Kapı Stüdyosu</title><!-- CC0 | Jenelle van Heerden / Poly Haven | https://polyhaven.com/a/natural_walnut_veneer | https://polyhaven.com/a/oak_veneer_01 | https://polyhaven.com/en/license -->
+<!doctype html><html lang="tr" data-loading><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><title>Forma — Çelik Kapı Stüdyosu</title><!-- CC0 | Jenelle van Heerden / Poly Haven | https://polyhaven.com/a/natural_walnut_veneer | https://polyhaven.com/a/oak_veneer_01 | https://polyhaven.com/en/license -->
 <style>
 *{box-sizing:border-box}body{margin:0;color:#222421;font:14px Arial,sans-serif;background:#fff;--line:#e6e5e1;--dim:#706f69;--ink:#212421}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:transparent;display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:0;transition:background .18s,box-shadow .2s}button:hover{background:#f1f0eb}button:active{transform:scale(.98)}svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}header,.row,.actions,.brand,footer{display:flex;align-items:center}header,.row,footer{justify-content:space-between}
 header{height:74px;padding:0 3%;border-bottom:1px solid var(--line)}.brand{gap:12px;font-weight:750;font-size:23px;letter-spacing:3.5px}.brand svg{width:33px;height:36px;fill:currentColor;stroke:none}.brand span{font-size:14px;letter-spacing:0;font-weight:400;color:var(--dim);border-left:1px solid #dad9d4;padding:6px 0 6px 22px;margin-left:10px}.actions{gap:14px}.actions button{font-size:13px;font-weight:500;border-radius:24px;padding:12px 16px}.actions .save{border:1px solid #d9d8d4}.dark{background:#202522;color:white;font-weight:600}.dark:hover{background:#414942}
@@ -25,7 +25,46 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,94vw);color:inhe
 #originalFinish{font-size:12px;background:#edf0ec;padding:8px 14px;margin-top:10px;border-radius:18px}
 #originalFinish[aria-pressed=true]{color:white;background:#173f33}
 #originalFinish[hidden],#makerBtn[hidden]{display:none}
-</style><header><div class="brand"><svg viewBox="0 0 36 36"><path d="M2 34V7L23 1v33h-5V7L7 10v24zM10 34V13l5-1.4V34zM26 5l8 3v26h-5V11l-3-1z"/></svg><b id="firmName">Velora Çelik Kapı</b><span>Kapı Tasarım Stüdyosu</span></div><div class="actions"><button id="reset" title="Tasarımı sıfırla" aria-label="Tasarımı sıfırla"><i data-i="reset"></i><span>Sıfırla</span></button><button class="save" id="save"><i data-i="save"></i>Kaydet</button></div></header>
+</style><style id="velora-boot-style">
+#veloraBoot{position:absolute;inset:0;z-index:1000;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#302c24 0,#1d1d1a 42%,#131413 90%);color:#faf4e9;font:500 13px/1.5 Manrope,system-ui,sans-serif;transition:opacity .32s ease}
+#veloraBoot[hidden]{display:none}
+#veloraBoot.ready{opacity:0;pointer-events:none}
+#veloraBoot svg{display:block;width:49px;height:54px;margin:0 0 20px;stroke:none;fill:#dec396}
+#veloraBoot strong{font:650 27px/1.2 Manrope,system-ui,sans-serif;color:#fffaf1;letter-spacing:.26em;padding-left:.26em}
+#veloraBoot small{font:500 10px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.51em;padding-left:.51em;color:#d6c4a7;margin-top:7px}
+#veloraBoot i{display:block;width:164px;height:2px;overflow:hidden;background:#ffffff1f;margin:42px 0 18px}
+#veloraBoot i:after{content:'';display:block;height:100%;background:linear-gradient(90deg,transparent,#efd8b3,transparent);animation:veloraLine 1.55s ease-in-out infinite}
+@keyframes veloraLine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#veloraBoot span{color:#dfd9ce;text-align:center;letter-spacing:.025em;padding:0 16px}
+#veloraBoot button{background:transparent;color:#ead2a8;border:1px solid #dfc39180;border-radius:25px;font:inherit;cursor:pointer;padding:10px 20px;margin-top:18px}
+#veloraBoot button[hidden]{display:none}
+#veloraBoot.failed i:after{animation:none}
+@media(prefers-reduced-motion:reduce){#veloraBoot{transition:none}#veloraBoot i:after{animation:none}}
+</style><style>
+html[data-loading],html[data-loading] body{background:#191a19!important}
+html[data-loading] body>:not(#veloraBoot){visibility:hidden!important;pointer-events:none!important}
+body>#veloraBoot{position:fixed}
+</style><div id="veloraBoot">
+<svg aria-hidden="true" viewBox="0 0 40 44"><path d="M1 3h8l11 26L31 3h8L20 43zM14 3h12l-6 15z"/></svg>
+<strong>VELORA</strong><small>ÇELİK KAPI</small>
+<i aria-hidden="true"></i><span role="status">Showroom hazırlanıyor…</span>
+<button type="button" hidden>Tekrar dene</button>
+</div><script>
+const veloraScreen=document.getElementById('veloraBoot')
+function veloraSignal(state){
+ if(window.parent!==window)window.parent.postMessage('velora:'+state,'*')
+}
+function veloraFailed(){
+ if(!document.documentElement.hasAttribute('data-loading'))return
+ veloraSignal('error')
+ veloraScreen.className='failed'
+ veloraScreen.querySelector('span').textContent='Showroom yüklenemedi.'
+ const retry=veloraScreen.querySelector('button')
+ retry.hidden=false;retry.onclick=()=>location.reload()
+}
+const veloraTimeout=setTimeout(veloraFailed,60000)
+window.addEventListener('error',veloraFailed,{once:true})
+</script><header><div class="brand"><svg viewBox="0 0 36 36"><path d="M2 34V7L23 1v33h-5V7L7 10v24zM10 34V13l5-1.4V34zM26 5l8 3v26h-5V11l-3-1z"/></svg><b id="firmName">Velora Çelik Kapı</b><span>Kapı Tasarım Stüdyosu</span></div><div class="actions"><button id="reset" title="Tasarımı sıfırla" aria-label="Tasarımı sıfırla"><i data-i="reset"></i><span>Sıfırla</span></button><button class="save" id="save"><i data-i="save"></i>Kaydet</button></div></header>
 <main><div id="view"><style>
 #view #homeFile{display:none!important}
 #toolsHome button:not(.primary),#places button[aria-pressed=false]{color:#193a32}
@@ -1893,10 +1932,10 @@ function selectScan(index){
  activeScan?.layers?.forEach(t=>t.dispose());activeScan=null;
  if(!key)return;
  const slot=activeScan={key};
- Promise.all([0,1,2].map(i=>decodeLayer(key,i))).then(layers=>{
+ slot.ready=Promise.all([0,1,2].map(i=>decodeLayer(key,i))).then(layers=>{
   if(slot!==activeScan){layers.forEach(t=>t.dispose());return}
   slot.layers=layers;bindLayers(slot.material,layers);draw();if(atHome)paintHouse();paintHouse()
- }).catch(e=>console.error('Kaplama yüklenemedi',e))
+ }).catch(e=>{console.error('Kaplama yüklenemedi',e);return false})
 }
 function bindLayers(m,[color,normal,rough]){
  m.map=color;m.normalMap=normal;m.roughnessMap=rough;
@@ -1920,7 +1959,9 @@ let st={...defaults},inside=false,opened=false,angle=0,dist=5;
 const palette={"surfaces":["Doğal ceviz","Açık meşe","Füme meşe","Antrasit","Kum beji","Rustik çam","Koyu panel","Adaçayı","Gece mavisi","Porselen","Bordo","Grafit"],"paints":["#69796d","#253c50","#eee8d9","#633439","#393a40"],"metals":["Fırçalı pirinç","Mat siyah","Saten krom","Bakır","Şampanya","Rutenyum","Eskitme bronz","Roz altın"],"colors":["#ba9155","#282828","#b6b5b1","#aa6545","#d6bf96","#59616b","#78573a","#d49c88"],"handles":["Orijinal","Silindir","Köşeli","Deri sargı","Kemer","Çift profil"]},woods=['ceviz','mese','tutun','antrasit','kum','rough_pine_door','dark_paneled_wood'],colors=palette.colors;
 const group=(p,x=0,y=0,z=0)=>{let o=new T.Group();p.add(o);o.position.set(x,y,z);return o};
 let loadingFrame;function loaded(){cancelAnimationFrame(loadingFrame);loadingFrame=requestAnimationFrame(draw)}
-const loader=new T.TextureLoader(),maps={};for(let n of Object.keys(ASSETS)){let t=maps[n]=loader.load(ASSETS[n],loaded);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping}
+const veloraManager=new T.LoadingManager()
+const veloraAssets=new Promise(done=>{veloraManager.onLoad=done;veloraManager.onError=()=>done(false)})
+const loader=new T.TextureLoader(veloraManager),maps={};for(let n of Object.keys(ASSETS)){let t=maps[n]=loader.load(ASSETS[n],loaded);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping}
 const mat=(color,opt={})=>{
  const wood=!!opt.roughnessMap, brushed=opt.anisotropy>0;
  const m=new (wood||brushed?T.MeshPhysicalMaterial:T.MeshStandardMaterial)({color,...opt});
@@ -3826,12 +3867,25 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 --><script>
-;(()=>{
+;(async()=>{
  const p=new URLSearchParams(location.search)
  const idx=catalog.findIndex(j=>j.id===p.get("model"))
  if(idx>=0)setProduct(idx+3)
  const logo=document.querySelector('header .brand svg')
  if(logo){logo.setAttribute('viewBox','0 0 40 44');logo.innerHTML='<path d="M1 3h8l11 26L31 3h8L20 43zM14 3h12l-6 15z"/>'}
+ const results=await Promise.all([veloraAssets,activeScan?.ready,document.fonts.load('600 14px Manrope'),...Array.from(document.querySelectorAll('#models img'),img=>img.decode())])
+ if(results.includes(false)||renderer.getContext().isContextLost()||!document.getElementById('mobileTabs')||!entry())throw Error('Showroom eksik')
+ const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+ await paint()
+ resize();draw()
+ await paint()
+ clearTimeout(veloraTimeout)
+ window.removeEventListener('error',veloraFailed)
+ document.documentElement.removeAttribute('data-loading')
+ veloraScreen.className='ready'
+ await paint()
+ veloraSignal('ready')
+ setTimeout(()=>veloraScreen.remove(),350)
  if(p.get('action')==='quote')$('quote').click()
-})()
+})().catch(veloraFailed)
 </script></html>
