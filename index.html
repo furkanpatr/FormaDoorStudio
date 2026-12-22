@@ -127,10 +127,10 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,94vw);color:inhe
 
 
 <div class="switch glass"><button class="active" id="front">Dış cephe</button><button id="back">İç cephe</button></div><button class="glass expand" id="expand" title="Tam ekran" aria-label="Tam ekran"><i data-i="full"></i></button><select class="glass" id="shot" aria-label="Detay kamerası"><option value="all">Genel</option><option value="handle">Kol</option><option value="key">Kilit</option><option value="grain">Yüzey</option><option value="joint">Menteşe</option></select><div class="toolbar glass"><button id="less" aria-label="Uzaklaştır">−</button><span id="percent">100%</span><button id="more" aria-label="Yakınlaştır">＋</button><i></i><button id="home" title="Kamerayı sıfırla" aria-label="Kamerayı sıfırla"><i data-i="orbit"></i></button><i></i><button id="open"></button></div></div>
-<aside><div class="scroll"><h1>Kapını tasarla</h1><p>Model, yüzey ve donanımı seçin.</p>
+<aside><div class="scroll"><h1>Kapı tasarımı</h1><p>Modelinizi seçin ve detayları kişiselleştirin.</p>
 <section><div class="row"><h2>Kapı modeli</h2><small id="modelCount">3 model</small></div><div class="grid models" id="models"></div></section>
-<section><div class="row"><h2>Yüzey kaplaması</h2><small id="finish"></small></div><div class="grid woods" id="woods"></div><button hidden id="originalFinish">Ürün yüzeyine dön</button></section>
-<section><div class="row"><h2>Kol ve aksesuar</h2><small id="metal"></small></div><div class="grid metals" id="metals"></div></section>
+<section><div class="row"><h2>Yüzey kaplaması</h2><small id="finish"></small></div><div class="grid woods" id="woods"></div><button hidden id="originalFinish">Orijinal kaplama</button></section>
+<section><div class="row"><h2>Kol modeli</h2><small id="metal"></small></div><div id="handles"></div><div class="row alloy"><h2>Metal bitişi</h2><small id="alloyLabel"></small></div><div class="grid metals" id="metals"></div></section>
 <details><summary><i data-i="size"></i>Ölçüler<small id="dims"></small><i data-i="down"></i></summary><div class="fields"><label>En (cm)<select id="wide"><option>90</option><option selected>100</option><option>110</option><option>120</option></select></label><label>Boy (cm)<select id="tall"><option>200</option><option selected>210</option><option>220</option><option>230</option><option>240</option></select></label></div></details>
 <details><summary><i data-i="door"></i>Açılış yönü<small id="side"></small><i data-i="down"></i></summary><div class="fields"><label>Dışarıdan bakıldığında<select id="hinge"><option value="1">Sol menteşe</option><option value="-1">Sağ menteşe</option></select></label></div></details>
 <details><summary><i data-i="key"></i>Kilit sistemi<small id="lockText"></small><i data-i="down"></i></summary><div class="fields"><label>Kilit seçimi<select id="lock"><option>Mekanik</option><option>Akıllı kilit</option></select></label><button id="lockToggle" type="button" style="padding:12px;border-radius:10px;background:#e6ede9;color:#153931;align-self:end">Kapıyı kilitle</button></div></details>
@@ -1895,12 +1895,12 @@ function selectScan(index){
  const slot=activeScan={key};
  Promise.all([0,1,2].map(i=>decodeLayer(key,i))).then(layers=>{
   if(slot!==activeScan){layers.forEach(t=>t.dispose());return}
-  slot.layers=layers;bindLayers(slot.material,layers);draw();paintHouse()
+  slot.layers=layers;bindLayers(slot.material,layers);draw();if(atHome)paintHouse();paintHouse()
  }).catch(e=>console.error('Kaplama yüklenemedi',e))
 }
 function bindLayers(m,[color,normal,rough]){
  m.map=color;m.normalMap=normal;m.roughnessMap=rough;
- m.color.set((entry()&&st.source?entry().finish:st.wood)===2?0x746158:0xffffff);
+ m.color.set(finishIndex()===2?0x746158:0xffffff);
 }
 function doorFinish(index){
  selectScan(index);
@@ -1915,9 +1915,9 @@ function doorFinish(index){
 
 renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.6:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
 const controls=new T.OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.minPolarAngle=1.13;controls.maxPolarAngle=1.92;controls.rotateSpeed=.62;
-const defaults={model:3,wood:0,metal:0,w:100,h:210,hinge:1,lock:0};
+const defaults={handle:0,model:3,wood:0,metal:0,w:100,h:210,hinge:1,lock:0};
 let st={...defaults},inside=false,opened=false,angle=0,dist=5;
-const woods=['ceviz','mese','tutun','antrasit','kum'],colors=['#ba9155','#282828','#b6b5b1','#aa6545'];
+const palette={"surfaces":["Doğal ceviz","Açık meşe","Füme meşe","Antrasit","Kum beji","Rustik çam","Koyu panel","Adaçayı","Gece mavisi","Porselen","Bordo","Grafit"],"paints":["#69796d","#253c50","#eee8d9","#633439","#393a40"],"metals":["Fırçalı pirinç","Mat siyah","Saten krom","Bakır","Şampanya","Rutenyum","Eskitme bronz","Roz altın"],"colors":["#ba9155","#282828","#b6b5b1","#aa6545","#d6bf96","#59616b","#78573a","#d49c88"],"handles":["Orijinal","Silindir","Köşeli","Deri sargı","Kemer","Çift profil"]},woods=['ceviz','mese','tutun','antrasit','kum','rough_pine_door','dark_paneled_wood'],colors=palette.colors;
 const group=(p,x=0,y=0,z=0)=>{let o=new T.Group();p.add(o);o.position.set(x,y,z);return o};
 let loadingFrame;function loaded(){cancelAnimationFrame(loadingFrame);loadingFrame=requestAnimationFrame(draw)}
 const loader=new T.TextureLoader(),maps={};for(let n of Object.keys(ASSETS)){let t=maps[n]=loader.load(ASSETS[n],loaded);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping}
@@ -2188,7 +2188,7 @@ $('shot').onchange=()=>{
 const paths={reset:'M3 10a9 9 0 1 1 1 7M3 4v6h6',save:'M5 3h14v18l-7-5-7 5Z',full:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',down:'m6 9 6 6 6-6',size:'M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4M3 12h18m-3-3 3 3-3 3M6 9l-3 3 3 3',door:'M3 21h18M5 21V4h13v17M5 4l9-2v20l-9-1M11 12v1',key:'M6 10h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2m1 0V7a5 5 0 0 1 10 0v3m-5 4v2',orbit:'M16 6c4 1 6 3 6 6 0 4-5 6-10 6S2 16 2 12s5-6 10-6m-3-3 3 3-3 3',arrow:'M4 12h16m-6-6 6 6-6 6',tick:'M5 12l4 4L19 6',close:'M5 5l14 14M19 5 5 19'};
 const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
 document.querySelectorAll('[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i));
-let names=['Atlas','Linea','Vera'],surfs=['Doğal ceviz','Açık meşe','Füme meşe','Antrasit','Kum beji'],metals=['Fırçalı pirinç','Mat siyah','Saten krom','Bakır'];
+let names=['Atlas','Linea','Vera'],surfs=palette.surfaces,metals=palette.metals;
 function preview(k){let cv=document.createElement('canvas');cv.width=108;cv.height=200;let c=cv.getContext('2d');let im=maps[woods[st.wood]].image;c.fillStyle='#272623';c.fillRect(1,0,106,200);c.fillStyle='#925733';c.fillRect(8,7,92,190);if(im)c.drawImage(im,8,7,92,190);
 c.fillStyle='#241d18';if(k==0){for(let i=0;i<12;i++)c.fillRect(9+2*i,7,1,190);c.fillRect(81,7,1,190)}if(k==1){for(let i=1;i<8;i++)c.fillRect(8,7+i*24,92,1);c.fillRect(82,7,11,190)}if(k==2){c.strokeStyle='#201910';c.strokeRect(15,17,68,168);c.strokeRect(18,20,62,162)}
 c.fillStyle=colors[st.metal];c.shadowColor='#111';c.shadowBlur=3;c.fillRect(87,61+k*12,4,94-k*24);c.fillRect(94,105,3,8);return cv.toDataURL()}
@@ -2281,7 +2281,7 @@ function addLocks(s,w,h,metal,leaf,inner){
 
 const catalog=[],entry=()=>catalog[st.model-3],manufacturer=!document.getElementById('snapshot')
 const safeName=n=>String(n).replace(/[^\p{L}\p{N} ._()·-]/gu,'').trim().slice(0,42)||'Yeni kapı'
-const labelFinish=()=>entry()&&st.source?'Ürün yüzeyi':surfs[st.wood]
+const labelFinish=()=>entry()&&st.source?(surfs[entry().finish]||'Ürün yüzeyi'):surfs[st.wood]
 const byId=id=>catalog.findIndex(j=>j.id===id)
 function setProduct(i){
  const next=catalog[i-3],now=entry()
@@ -2289,7 +2289,7 @@ function setProduct(i){
   st.hinge=next?.initial.side??1;st.source=!!next;st.product=next?.id
  }
  st.model=i
- if(next!==now){st.lock=0;doorLocked=false;stop();inside=false;cancelShot()}
+ if(next!==now){st.handle=0;st.lock=0;doorLocked=false;stop();inside=false;cancelShot()}
  apply(next!==now)
 }
 function renderProducts(){
@@ -2298,13 +2298,6 @@ function renderProducts(){
  models()
 }
 
-function studioFinish(){
- const index=entry()&&st.source?entry().finish:st.wood
- if(index<5)return doorFinish(index)
- selectScan(-1)
- const map=index===5?maps.rough_pine_door:maps.dark_paneled_wood
- return mat(0xffffff,{map,bumpMap:map,bumpScale:.085,roughness:.49})
-}
 function studioPanel(j,leaf,w,h,metal,finish){
  const tile=(m,x,y,a,b,z=.048,d=.006)=>box(leaf,m,x*w,y*h,z,a*w,b*h,d,true)
  tile(finish,0,0,.99,.994,.041,.009)
@@ -2334,6 +2327,7 @@ function studioPanel(j,leaf,w,h,metal,finish){
  }
 }
 
+
 function addProductFace(j,w,h,metal,finish){
  const s=j.initial,leaf=group(face,0,h/2,.005)
  leaf.name='Üretici kanadı'
@@ -2353,7 +2347,99 @@ function addProductFace(j,w,h,metal,finish){
  addLocks(s,w,h,metal,leaf,false)
  addLocks(s,w,h,metal,rear,true)
 }
+function finishIndex(){
+ return entry()&&st.source&&entry().finish!=null?entry().finish:st.wood
+}
+function studioFinish(){
+ const i=finishIndex()
+ if(i<5)return doorFinish(i)
+ selectScan(-1)
+ if(i<7){
+  const map=maps[woods[i]]
+  return mat(0xffffff,{map,bumpMap:map,bumpScale:.085,roughness:.49})
+ }
+ return mat(palette.paints[i-7],{roughness:i===11?.32:.53,metalness:i===11?.54:.08,bumpMap:maps.stone,bumpScale:.065})
+}
+function customHandle(s,w,h,metal,leaf){
+ const x=s.side*Math.min(w*.34,w/2-.16),y=1.12-h/2
+ const pivot=group(leaf,x,y,.052)
+ pivot.name=palette.handles[st.handle]
+ const length=[0,1.16,.82,.98,.61,1.32][st.handle]
+ const block=(m,x,y,z,a,b,d)=>box(pivot,m,x,y,z,a,b,d,true)
+ const rod=(m,x,y,z,r,len)=>cyl(pivot,m,x,y,z,r,len)
+ for(const k of [-1,1]){
+  const cy=k*(length/2-.05)
+  cyl(pivot,metal,0,cy,.009,.029,.018,PI/2)
+  cyl(pivot,metal,0,cy,.041,.016,.064,PI/2)
+ }
+ switch(st.handle){
+  case 1:rod(metal,0,0,.075,.019,length);break
+  case 2:block(metal,0,0,.075,.056,length,.032);block(black,0,0,.092,.006,length-.025,.003);break
+  case 3:{
+   const wrap=mat(0x4b2e21,{roughness:.72,bumpMap:maps.stone,bumpScale:.2})
+   wrap.userData.temporary=true
+   rod(metal,0,0,.075,.019,length)
+   rod(wrap,0,0,.075,.022,length-.22)
+   for(const k of [-1,1])rod(metal,0,k*(length/2-.11),.075,.023,.014)
+   break
+  }
+  case 4:{
+   const curve=new T.CatmullRomCurve3([-1,-.78,0,.78,1].map(k=>new T.Vector3(0,k*(length/2-.05),.066+.058*(1-k*k))))
+   mesh(pivot,new T.TubeGeometry(curve,32,.021,16,false),metal,0,0,0,true)
+   break
+  }
+  case 5:
+   for(const k of [-1,1]){
+    block(metal,k*.02,0,.075,.023,length,.031)
+    block(metal,0,k*(length/2-.05),.062,.06,.031,.028)
+   }break
+ }
+}
+function handlePreview(i){
+ const id='profile'+i
+ const part=(x,y,w,h,r=1)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="url(#'+id+')" stroke="#0003" stroke-width=".55"/>'
+ const mount=part(10,10,12,5)+part(10,45,12,5)
+ const forms=[
+  part(19,6,6,48,2),
+  part(17,2,9,56,3),
+  part(15,6,14,48)+part(16,7,10,46)+'<path d="M22 10v40" stroke="#252824" stroke-width="2"/>',
+  part(17,4,10,52,2)+'<rect x="16" y="15" width="12" height="30" rx="1" fill="#573427"/><path d="M19 16v28" stroke="#93664e" stroke-width="1.5"/>'+part(15,14,14,3)+part(15,43,14,3),
+  '<path d="M15 10C34 10 34 50 15 50L15 44C25 44 25 16 15 16Z" fill="url(#'+id+')" stroke="#0003"/>',
+  part(16,1,6,58)+part(25,1,6,58)+part(17,10,13,4)+part(17,46,13,4)
+ ]
+ return '<svg viewBox="0 0 44 60" aria-hidden="true"><defs><linearGradient id="'+id+'"><stop stop-color="#000" stop-opacity=".5"/><stop offset=".34" stop-color="#fff" stop-opacity=".6"/><stop offset=".57" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient></defs><g fill="currentColor">'+(mount+forms[i]).replaceAll('url(#'+id+')','currentColor')+'</g>'+mount+forms[i]+'</svg>'
+}
+function refreshSamples(){
+ if(!$('woods').children.length){
+  for(const [id,labels,field] of [['woods',surfs,'wood'],['metals',metals,'metal'],['handles',palette.handles,'handle']]){
+   labels.forEach((name,i)=>{
+    const b=document.createElement('button'),sample=document.createElement('span'),label=document.createElement('span')
+    b.type='button';label.textContent=name;b.title=name
+    sample.className='swatch';sample.setAttribute('aria-hidden','true')
+    if(id==='woods'){
+     if(i<7)sample.style.backgroundImage='url('+ASSETS[woods[i]]+')'
+     else sample.style.backgroundColor=palette.paints[i-7]
+    }else if(id==='metals')sample.style.backgroundColor=colors[i]
+    else sample.innerHTML=handlePreview(i)
+    b.append(sample,label);$(id).append(b)
+    b.onclick=()=>{if(field==='wood')st.source=false;st[field]=i;apply()
+     const rail=$(id)
+     if(rail.scrollWidth>rail.clientWidth){
+      const left=rail.scrollLeft+b.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-b.offsetWidth)/2
+      rail.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+     }}
+   })
+  }
+ }
+ for(const [id,value] of [['woods',st.source?-1:st.wood],['metals',st.metal],['handles',st.handle||0]]){
+  Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===value)))
+ }
+ $('handles').style.setProperty('--sampleFinish',colors[st.metal])
+ $('alloyLabel').textContent=metals[st.metal]
+}
+
 function buildFittings(s,w,h,metal,leaf){
+ if(st.handle)return customHandle(s,w,h,metal,leaf)
  const [l,t,r,b]=s.bounds,dx=w/(r-l),dy=h/(b-t)
  const X=x=>(x-l)*dx-w/2,Y=y=>h/2-(y-t)*dy
  const ink=metal,silver=metal,accent=metal
@@ -2396,10 +2482,10 @@ function focusTarget(kind,w,h){
 
 function choices(id,list,field,html){$(id).innerHTML=list.map((n,i)=>'<button title="'+n+'" aria-label="'+n+'" aria-pressed="'+(i===st[field]&&!(field==='wood'&&entry()&&st.source))+'" class="'+(i===st[field]&&!(field==='wood'&&entry()&&st.source)?'chosen':'')+'" '+html(n,i)+(i===st[field]&&!(field==='wood'&&entry()&&st.source)?'<b>'+icon('tick')+'</b>':'')+'</button>').join('');[...$(id).children].forEach((btn,i)=>btn.onclick=()=>{if(field==='model')return setProduct(i);if(field==='wood')st.source=false;st[field]=i;apply()})}
 function models(){if(!catalog.length)return; choices('models',names,'model',(n,i)=>'><img alt="" src="'+(catalog[i-3]?.thumb||'')+'"><span>'+n+'</span>');for(let i=0;i<3;i++)$('models').firstElementChild.remove()}
-function refresh(){models();choices('woods',surfs,'wood',(n,i)=>'style="background-image:url('+ASSETS[woods[i]]+')" >');choices('metals',metals,'metal',(n,i)=>'style="background:linear-gradient(120deg,#0004,transparent 30%,#fff6 47%,transparent 66%,#0003),'+colors[i]+'">');
-$('originalFinish').hidden=!entry();$('originalFinish').setAttribute('aria-pressed',!!st.source);$('finish').textContent=labelFinish();$('metal').textContent=metals[st.metal];$('selectedModel').textContent=names[st.model];$('wide').value=st.w;$('tall').value=st.h;$('hinge').value=st.hinge;$('lock').selectedIndex=st.lock;$('dims').textContent=st.w+' × '+st.h+' cm';$('side').textContent=st.hinge==1?'Sol menteşe':'Sağ menteşe';$('lockText').textContent=$('lock').value;
+function refresh(){models();refreshSamples();
+$('originalFinish').hidden=!entry();$('originalFinish').setAttribute('aria-pressed',!!st.source);$('finish').textContent=labelFinish();$('metal').textContent=palette.handles[st.handle||0];$('selectedModel').textContent=names[st.model];$('wide').value=st.w;$('tall').value=st.h;$('hinge').value=st.hinge;$('lock').selectedIndex=st.lock;$('dims').textContent=st.w+' × '+st.h+' cm';$('side').textContent=st.hinge==1?'Sol menteşe':'Sağ menteşe';$('lockText').textContent=$('lock').value;
 $('front').classList.toggle('active',!inside);$('back').classList.toggle('active',inside);$('back').title=entry()?'Ön yüzün aynalanmış görünümü':'İç cephe';$('open').innerHTML=icon('door')+(doorLocked?'Kilidi aç':opened?'Kapıyı kapat':'Kapıyı aç')}
-function apply(resetView=false){
+function apply(resetView=false){if(!palette.handles[st.handle])st.handle=0;
  const mode=entry()?.lockMode||'mechanical'
  const fixed=mode!=='both',select=$('lock'),groupEl=select.closest('details')
  select.disabled=fixed
@@ -2418,7 +2504,7 @@ $('expand').onclick=async()=>{if(document.fullscreenElement)await document.exitF
 $('reset').onclick=()=>{st={...defaults,model:0};stop();inside=false;setProduct(3)};
 let modal=$('modal');
 function show(title,body){modal.innerHTML='<div class="row"><h2>'+title+'</h2><button aria-label="Kapat" id="close">'+icon('close')+'</button></div>'+body;$('close').onclick=()=>modal.close();modal.showModal()}
-$('quote').onclick=()=>{let list=[['Model',names[st.model]],['Kaplama',labelFinish()],['Aksesuar',metals[st.metal]],['Ölçüler',$('dims').textContent],['Açılış',$('side').textContent],['Kilit',$('lockText').textContent]];draw();show('Örnek Çelik Kapı · Teklif talebi','<img class="printview" alt="Seçilen kapı görünümü" src="'+houseImage().toDataURL('image/jpeg',.93)+'">'+list.map(([n,v])=>'<div class="row">'+n+'<b>'+v+'</b></div>').join('')+'<p>Bu tasarım özeti sipariş oluşturmaz.</p><button id="print" class="dark">Yazdır / PDF kaydet</button>');$('print').onclick=()=>window.print()};
+$('quote').onclick=()=>{let list=[['Model',names[st.model]],['Kaplama',labelFinish()],['Kol',palette.handles[st.handle||0]],['Metal',metals[st.metal]],['Ölçüler',$('dims').textContent],['Açılış',$('side').textContent],['Kilit',$('lockText').textContent]];draw();show('Örnek Çelik Kapı · Teklif talebi','<img class="printview" alt="Seçilen kapı görünümü" src="'+houseImage().toDataURL('image/jpeg',.93)+'">'+list.map(([n,v])=>'<div class="row">'+n+'<b>'+v+'</b></div>').join('')+'<p>Bu tasarım özeti sipariş oluşturmaz.</p><button id="print" class="dark">Yazdır / PDF kaydet</button>');$('print').onclick=()=>window.print()};
 $('save').onclick=()=>{let saved;try{saved=JSON.parse(localStorage.getItem('forma.cloud.'+location.pathname)||'null')}catch{}
 if(saved?.product){const idx=byId(saved.product);if(idx<0)saved=null;else saved.model=idx+3}
 show('Tasarımı kaydet','<p>'+names[st.model]+' · '+labelFinish()+' · '+$('dims').textContent+'</p><button class="dark" id="image">Görünümü indir (PNG)</button><button class="dark" id="local">'+(saved?'Kayıtlı tasarımın üzerine yaz':'Bu tarayıcıya kaydet')+'</button>'+(saved?'<button style="width:100%;margin-top:10px" id="restore">Kaydı aç · '+(names[saved.model]||'')+'</button>':'')+'<p id="info">Tarayıcıda bir tasarım saklanır.</p>');
@@ -3061,7 +3147,7 @@ footer #quote{flex-shrink:0}
  area.innerHTML='<p>Teklif talebinizi kopyalayıp firmaya WhatsApp veya e-posta ile iletebilirsiniz.</p><textarea readonly aria-label="Teklif mesajı" rows="4" id="draftText"></textarea><button id="requestLead">Mesajı kopyala</button>'
  $('print').before(area)
  const draft=$('draftText')
- draft.value='Merhaba, '+names[st.model]+' modeli için fiyat teklifi rica ediyorum.\n'+[labelFinish(),metals[st.metal],$('dims').textContent,$('side').textContent,$('lockText').textContent].join(' · ')
+ draft.value='Merhaba, '+names[st.model]+' modeli için fiyat teklifi rica ediyorum.\n'+[labelFinish(),palette.handles[st.handle||0]+' kol',metals[st.metal],$('dims').textContent,$('side').textContent,$('lockText').textContent].join(' · ')
  $('requestLead').onclick=async()=>{
   try{await navigator.clipboard.writeText(draft.value);$('requestLead').textContent='Mesaj kopyalandı'}
   catch{draft.focus();draft.select();$('requestLead').textContent='Seçili metni kopyalayın'}
@@ -3069,6 +3155,7 @@ footer #quote{flex-shrink:0}
  }
 })()
 </script>
+
 <style>
 #mobileTabs{display:none}
 #places button{transition:none!important}
@@ -3241,4 +3328,172 @@ footer #quote{flex-shrink:0}
 })()
 </script>
 
+<style media="screen">
+body{--paper:#fcfbf8;--line:#e8e5de;--text:#242c2a;--dim:#676d68;color:var(--text)}
+body header{background:#fff;box-shadow:none;border:0}
+header .brand svg{color:var(--ink)}
+header #save{background:#fff;border-color:#deded8;padding-inline:14px;border-radius:12px}
+header .brand span{font-size:13px;color:#72756f}
+#view #places{left:18px;transform:none;top:18px;padding:4px;background:#fffffff0;border-radius:16px}
+#view #places button{border-radius:12px;min-height:36px;font-size:13px;font-weight:600}
+#view #places button[aria-pressed=true]{box-shadow:0 2px 4px #252a2317}
+#view #expand,#view #cameraMenu{position:absolute;top:18px;right:18px;width:44px;height:44px;z-index:6;border-radius:14px;background:#fffffff0}
+#view #cameraMenu{right:70px}
+#view #cameraMenu[aria-expanded=true]{background:#222e2c;color:white}
+#view #cameraMenu svg{width:21px;height:21px}
+#view.atHome #cameraMenu,#view #cameraPopover[hidden],#view.atHome #cameraPopover{display:none!important}
+#view #cameraPopover{position:absolute;top:70px;right:18px;z-index:10;background:#fffefa;box-shadow:0 8px 36px #151e1c29;border-radius:18px;padding:14px;width:245px;color:#26352e}
+#cameraPopover label{display:block;font-size:12px;font-weight:600;margin:14px 0 0;color:#586560}
+#view #cameraPopover :is(.switch,#shot){position:static;width:100%;border-radius:12px;background:#eeeee9;box-shadow:none}
+#view #cameraPopover .switch button{flex:1;font-size:13px;padding:10px 4px}
+#view #cameraPopover .switch .active{background:white;color:var(--ink);box-shadow:0 1px 5px #1c2a2314}
+#view #cameraPopover #shot{margin-top:6px;padding:0 10px;height:40px;font-size:14px;color:var(--text)}
+#view .toolbar{background:#222a27ed;color:#fff;box-shadow:0 5px 22px #14191526;border-radius:18px;padding:5px 5px 5px 8px;bottom:20px}
+#view .toolbar>i{background:#ffffff40;margin:0 3px;height:17px}
+#view .toolbar button{color:inherit}
+#view .toolbar #open{background:#fffdf8;color:#23342e;border-radius:13px;gap:7px}
+#view .toolbar #percent{font-size:12px;min-width:36px}
+#view .toolbar>i:last-of-type{visibility:hidden}
+#view .toolbar #home{min-width:38px}
+#mobileTabs{display:flex;flex:none;gap:0;border:0;border-bottom:1px solid var(--line);padding:0 14px;background:white}
+#mobileTabs button,#mobileTabs button[aria-pressed=true]{flex:1;position:relative;display:flex;flex-direction:column;gap:5px;height:64px;background:none;border:0;border-radius:0;box-shadow:none;font-size:12px;font-weight:550;white-space:nowrap;color:#656963}
+#mobileTabs button svg{height:19px;width:19px}
+#mobileTabs button[aria-pressed=true]{color:var(--ink);font-weight:700}
+#mobileTabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;left:14%;right:14%;height:3px;background:var(--ink);border-radius:3px}
+#view+aside{background:#fff;position:relative}
+#view+aside .scroll{background:var(--paper)}
+aside .scroll>section:not(.mobileActive),aside .scroll:not(.showSettings)>details,aside .scroll>h1,aside .scroll>p{display:none}
+aside .scroll>section.mobileActive{padding:0;border:0}
+aside .scroll .row h2{font-weight:600;letter-spacing:-.025em}
+aside .scroll .row small{padding:0;background:none;color:#60685f;max-width:55%;text-align:right}
+aside .scroll .row{min-height:24px}
+body #models button{border-radius:12px;background:linear-gradient(155deg,#f1f0ea,#e9e7e0);padding:14px 4px 10px;gap:10px}
+body #models button[aria-pressed=true]{border-color:var(--ink);background:#eaf0eb;box-shadow:inset 0 0 0 1px var(--ink)}
+body #models button span{font-size:13px;font-weight:600}
+body #models button img{filter:drop-shadow(2px 4px 4px #211a112b)}
+body #models button b{top:7px;right:7px}
+#view+aside footer{background:#fff;box-shadow:0 -4px 14px #29271e06}
+#view+aside footer #quote{border-radius:13px;box-shadow:none;font-size:14px}
+#view+aside footer small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:550}
+#view+aside footer strong{font-size:20px;letter-spacing:-.03em}
+#woods,#metals,#handles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;padding:2px}
+#metals{grid-template-columns:repeat(4,minmax(0,1fr))}
+#handles+.alloy{margin-top:22px}
+body aside :is(#woods,#metals,#handles) button{display:flex;flex-direction:column;width:100%;min-width:0;height:auto;position:relative;gap:6px;border-radius:12px;background:transparent;border:0;box-shadow:none;font-weight:500;font-size:12px;padding:0 0 4px;color:#525953;white-space:nowrap}
+#view+aside .swatch{position:relative;display:grid;place-items:center;width:100%;height:76px;background:#eeeee9 center/cover;border-radius:12px;box-shadow:inset 0 0 0 1px #292a2310;overflow:hidden}
+#view+aside #metals .swatch{height:52px;background-image:linear-gradient(116deg,#0003,transparent 24%,#fff6 46%,#0001 70%,#0002),repeating-linear-gradient(0deg,#fff1 0,transparent 1px,transparent 3px)}
+#view+aside #handles .swatch{height:58px;color:#373b38}
+#view+aside #handles svg{height:40px;width:33px}
+body aside :is(#woods,#metals,#handles) button[aria-pressed=true]{font-weight:650;color:var(--ink)}
+#view+aside :is(#woods,#metals,#handles) [aria-pressed=true] .swatch{outline:2px solid var(--ink);outline-offset:1px}
+#view+aside :is(#woods,#metals,#handles) [aria-pressed=true] .swatch:after{content:'✓';position:absolute;display:grid;place-items:center;top:5px;right:5px;background:var(--ink);color:var(--brandText);width:17px;height:17px;border-radius:50%;font-size:11px}
+#view+aside #originalFinish{background:#fff;border:1px solid #d7dcd4;color:#30483e;border-radius:10px;font-weight:600}
+#view+aside #originalFinish[aria-pressed=true]{background:#e5ece7}
+#view+aside #originalFinish[aria-pressed=true]:before{content:'✓  '}
+@media(min-width:851px){
+ body main{grid-template-columns:1fr clamp(392px,34vw,510px)}
+ #view+aside .scroll{padding:22px 24px}
+ #view+aside .scroll h2{font-size:19px}
+ #view+aside #models{max-height:none;overflow:visible;gap:12px}
+ #view+aside #models img{height:clamp(98px,14dvh,151px)}
+ #view+aside footer{padding:16px 24px}
+ #view+aside footer #quote{width:48%}
+ #mobileTabs{padding:0 16px}
+ #mobileTabs button{height:76px;font-size:13px}
+ #mobileTabs button svg{width:21px;height:21px}
+}
+@media(max-width:850px){
+ header .actions{gap:4px}
+ header #save{padding-inline:10px;border-radius:11px}
+ #view #places{left:10px;top:10px;padding:3px}
+ #view #places button{font-size:12px;min-height:34px;padding:7px 9px}
+ #view #expand,#view #cameraMenu{top:10px;right:10px;width:40px;height:40px;border-radius:13px}
+ #view #cameraMenu{right:56px}
+ #view #cameraPopover{right:10px;top:56px}
+ #view .toolbar{bottom:12px}
+ #mobileTabs{padding:0 5px}
+ #mobileTabs button,#mobileTabs button[aria-pressed=true]{height:56px;font-size:12px;gap:3px}
+ #view+aside .scroll,#view.atHome+aside .scroll{padding:10px 14px}
+ #view+aside .row h2{font-size:14px}
+ #view+aside #models{gap:9px;margin-top:7px}
+ #view+aside #models button{flex-basis:calc((100% - 18px)/3);padding:9px 2px 6px;gap:5px}
+ #view+aside #models img{height:clamp(55px,12dvh,116px)}
+ #view+aside :is(#woods,#metals,#handles){display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;gap:10px;margin:4px -2px 0;padding:4px}
+ #view+aside :is(#woods,#metals,#handles) button{flex:0 0 clamp(80px,23vw,121px);scroll-snap-align:start;font-size:11.5px;gap:4px}
+ #view+aside #woods button{flex-basis:clamp(92px,26vw,148px)}
+ #view+aside #woods .swatch{height:clamp(48px,9dvh,85px)}
+ #view+aside #handles .swatch{height:47px}
+ #view+aside #handles svg{width:24px;height:32px}
+ #view+aside #metals .swatch{height:32px;border-radius:9px}
+ #view+aside #handles+.alloy{margin-top:4px}
+ #view+aside footer #quote{min-width:44%}
+}
+@media(max-width:850px) and (orientation:portrait){
+ body main{grid-template-rows:clamp(240px,min(54dvh,100dvh - 312px),710px) minmax(0,1fr)}
+ body main:has(#mobileTabs button:nth-child(3)[aria-pressed=true]){grid-template-rows:clamp(215px,min(49dvh,100dvh - 382px),625px) minmax(0,1fr)}
+}
+@media(max-width:850px) and (max-height:760px){
+ #mobileTabs button,#mobileTabs button[aria-pressed=true]{height:48px;font-size:11px}
+ #mobileTabs button svg{width:17px;height:17px}
+ #view+aside .scroll,#view.atHome+aside .scroll{padding:6px 12px}
+ #view+aside #models img{height:clamp(54px,10dvh,74px)}
+ #view+aside #models button{padding:6px 2px;gap:3px}
+ #view+aside #models{margin-top:4px}
+ #view+aside footer #quote{height:42px}
+}
+@media(max-width:350px){#view #places button{font-size:11px;padding-inline:8px}#mobileTabs button{font-size:11px}}
+@media(max-width:850px) and (orientation:landscape){#view+aside #models img{height:26dvh}}
+@media(hover:hover){#view+aside button:hover .swatch{box-shadow:inset 0 0 0 2px #77877d}}
+</style>
+<script>
+;(()=>{
+ const iconPath=d=>'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+ const paths=['M4 21h16M6 21V3h12v18M14 12h1','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5','M7 3h4v18H7zM11 7h8a2 2 0 010 4h-8M9 16v1','M2 16L16 2l6 6-14 14zM6 12l2 2M9 9l3 3M12 6l2 2']
+ Array.from($('mobileTabs').children).forEach((btn,i)=>{
+   const stamp=()=>{if(!btn.querySelector('svg'))btn.insertAdjacentHTML('afterbegin',iconPath(paths[i]))}
+   stamp();new MutationObserver(stamp).observe(btn,{childList:true})
+ })
+ const panel=document.createElement('div'),trigger=document.createElement('button')
+ panel.id='cameraPopover';panel.hidden=true
+ trigger.id='cameraMenu';trigger.className='glass';trigger.setAttribute('aria-label','Cephe ve detay kamerası')
+ trigger.setAttribute('aria-controls',panel.id);trigger.setAttribute('aria-expanded','false')
+ trigger.innerHTML=iconPath('M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0')
+ const label=document.createElement('label');label.textContent='Detay kamerası';label.append($('shot'))
+ panel.append(view.querySelector('.switch'),label)
+ view.append(trigger,panel)
+ function menu(open){panel.hidden=!open;trigger.setAttribute('aria-expanded',String(open))}
+ trigger.onclick=()=>menu(panel.hidden)
+ panel.addEventListener('change',()=>menu(false))
+ panel.addEventListener('click',e=>{if(e.target.closest('button'))menu(false)})
+ document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&!trigger.contains(e.target))menu(false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){menu(false);trigger.focus()}})
+})()
+</script>
+
+<style media="screen">
+#mobileTabs button[aria-pressed=true]{align-self:stretch;height:auto}
+#view+aside #handles .swatch{color:var(--sampleFinish);background:linear-gradient(130deg,#f1eee8,#e4e1da)}
+#view+aside #handles svg{filter:drop-shadow(2px 2px 1.6px #221f1930);width:36px;height:49px}
+#view+aside #handles button:first-child svg{width:30px}
+#view+aside #metals button{font-size:11.5px}
+#view+aside #handles:has(button[aria-pressed=true]) .swatch:after{right:4px;top:4px}
+#view+aside #handles .swatch path{vector-effect:none}
+@media(min-width:851px){
+ #view+aside #handles .swatch{height:94px}
+ #view+aside #handles svg{width:48px;height:72px}
+ #view+aside #handles button:first-child svg{width:47px}
+ #view+aside #metals .swatch{height:66px}
+}
+@media(max-width:850px){
+ #view+aside #handles svg{width:28px;height:40px}
+ #view+aside #handles button:first-child svg{width:27px}
+ #view+aside #handles,#view+aside #woods,#view+aside #metals{scroll-snap-type:x proximity;scroll-padding-inline:4px}
+ #view+aside :is(#woods,#metals,#handles) button{scroll-snap-align:center}
+ #view+aside #metals button{flex-basis:94px}
+}
+@media(max-height:760px) and (max-width:850px){
+ #view .toolbar{bottom:5px;padding:3px 4px}
+ #view .toolbar button{height:32px}
+}
+</style>
 </html>
