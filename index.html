@@ -3070,9 +3070,97 @@ body{--ink:#163e34}
  #view #places{left:45%}
  #house #tip{font-size:10px}
 }
+@media screen {
+ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#253a35;--line:#e5e7e2;--dim:#616d68;--paper:#fdfcf9;--mist:#e5efe9;--forest:#254e44}
+ body header,body aside,body footer,#modal{background:var(--paper)}
+ body #firmName{letter-spacing:-.025em;font-weight:650}
+ header .brand svg{color:var(--forest)}
+ header #save{border:1px solid #dce4de;background:#f1f5f1;font-weight:550}
+ #view .glass,#view #places,#view #toolsHome,#view #arResult,#view #shot{background:#fffef9e8;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 3px 16px #1d292319,inset 0 0 0 1px #ffffff99}
+ #view #places button[aria-pressed=false]{background:transparent!important}
+ #view #places button,#view .switch button,#view #toolsHome button{font-family:inherit;font-weight:550}
+ #view .switch .active,body #originalFinish[aria-pressed=true]{background:#dce9df;color:#1e483d}
+ #view #places button,#modal :is(#startAR,#chooseHome,#sampleHome){display:flex;align-items:center;justify-content:center;gap:7px}
+ #places svg,#modal .modeIcon{width:17px;height:17px;flex:none}
+ #modal .modeIcon{width:20px;height:20px}
+ #modal{border-radius:24px;box-shadow:0 24px 80px #142e2629}
+ #modal::backdrop{background:#162b2659;backdrop-filter:blur(7px)}
+ #modal :is(#startAR,#chooseHome,#sampleHome){min-height:48px;font-weight:550;border-radius:15px}
+ #modal #sampleHome{background:transparent;border:1px solid #dce3dc}
+ #modal #startAR{background:var(--ink);color:var(--brandText)}
+ #view #arBtns,#view #arMessage,#house #tip{background:#19352fe0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 3px 14px #16241e1f}
+ #view #arGuide{border-radius:14px;border-color:#ffffffe0}
+ #view #arBtns button:disabled{opacity:.65}
+ aside h1{letter-spacing:-.045em;font-weight:600;color:#203d35}
+ aside .row small{color:#586961;background:#eff2ed;padding:3px 9px;border-radius:30px;font-weight:500}
+ body #models button{background:linear-gradient(145deg,#f6f5f0,#f0efeb);border:1px solid transparent;border-radius:16px;color:#384741;box-shadow:none;transition:background-color .18s,border-color .18s}
+ body #models button[aria-pressed=true]{background:#e8f0ea;border-color:#648779;box-shadow:inset 0 0 0 .5px #648779;color:#1e463a}
+ body #models button span{font-weight:550;font-size:12px;letter-spacing:-.01em}
+ body #models img{filter:drop-shadow(1px 3px 4px #30282025)}
+ #woods button{border-radius:12px}
+ body footer{box-shadow:0 -6px 22px #2c382e08}
+ body footer #quote{border-radius:15px;box-shadow:0 4px 9px #173e3320;font-weight:600;gap:16px}
+ body footer small{color:var(--dim)}
+ :is(button,select,summary,input):focus-visible{outline:3px solid #427568;outline-offset:2px}
+ #models button:focus-visible{outline-offset:-4px}
+}
+@media screen and (min-width:851px){
+ body #models{gap:10px;max-height:302px;scrollbar-width:thin;scrollbar-color:#cbd6ce transparent}
+ body #models button{padding:12px 3px 9px;gap:8px}
+ body #models button img{height:94px}
+ aside .scroll{scrollbar-width:thin}
+}
+@media screen and (max-width:850px){
+ #mobileTabs{padding:5px 10px;gap:2px;background:#f5f6f2;border-color:var(--line)}
+ #mobileTabs button{border-radius:12px;color:#56655f;height:40px;font-size:clamp(11px,3.2vw,14px);white-space:nowrap;padding:0 3px;font-weight:550}
+ #mobileTabs button[aria-pressed=true]{background:#fff;color:#1d483c;box-shadow:0 2px 7px #263a3013,inset 0 0 0 1px #d9e5dc;font-weight:650}
+ #view+aside .scroll,#view.atHome+aside .scroll{padding:10px 14px}
+ body #models,#view.atHome+aside #models{gap:10px;margin-top:9px}
+ body #models button{flex-basis:min(165px,calc((100% - 20px)/3));gap:6px;padding:9px 3px}
+ body #models button img{height:clamp(58px,12dvh,116px)}
+ #view #places button{min-height:34px;gap:5px}
+ #view .switch button{min-height:30px}
+ body footer #quote{min-width:40%;height:46px}
+ #view .toolbar button{height:38px}
+ #view #shot{top:55px;right:10px}
+ header .actions button{min-height:36px;min-width:36px}
+}
+@media screen and (max-width:365px){
+ #view #places svg{display:none}
+ #mobileTabs{padding-inline:5px}
+ #view #toolsHome button{padding-inline:5px}
+ #view #arBtns button{padding-inline:6px}
+}
+@media screen and (max-height:760px) and (max-width:850px){
+ #mobileTabs button{height:34px}
+ #view+aside .scroll,#view.atHome+aside .scroll{padding:5px 10px}
+ body #models,#view.atHome+aside #models{margin-top:4px}
+ body #models button{padding:5px 2px;gap:3px}
+ body #models button img{height:clamp(50px,9dvh,68px)}
+}
+@media screen and (max-width:850px) and (orientation:landscape) and (min-height:345px){
+ body #models button img{height:clamp(76px,27dvh,124px)}
+ body #models button{padding-block:10px;gap:7px}
+}
+@media (hover:hover){body #models button:hover{border-color:#91aa9f}}
 </style>
 <script>
 ;(()=>{
+ const icons={
+  showroom:'M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5M12 12v10',
+  myHome:'M3 10 12 3l9 7v11h-6v-8H9v8H3Z',
+  startAR:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  chooseHome:'M3 3h18v18H3ZM3 17l6-6 4 4 3-3 5 5M16 7a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+  sampleHome:'M3 21h18M6 21V3h12v18M14 12h1'
+ }
+ function decorateModes(){
+  for(const [id,path] of Object.entries(icons)){
+   const button=$(id)
+   if(button&&!button.querySelector('svg'))button.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" class="modeIcon" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" fill="none"><path d="'+path+'"/></svg>')
+  }
+ }
+ decorateModes()
+ new MutationObserver(decorateModes).observe($('modal'),{childList:true,subtree:true})
  const mobile=document.createElement('nav')
  mobile.id='mobileTabs';mobile.setAttribute('aria-label','Tasarım seçenekleri')
  const sc=document.querySelector('aside .scroll'),sections=[...sc.querySelectorAll('section')]
