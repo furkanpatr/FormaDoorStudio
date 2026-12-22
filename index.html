@@ -105,7 +105,17 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,94vw);color:inhe
 #modal #arWarning{color:#8c3e24}
 @media(max-width:850px){#arWindow{inset:54px 0 58px}#arBtns{bottom:8px}#arBtns button{font-size:13px;padding:12px 10px}#arMessage{font-size:12px;top:6px}}
 @media(max-width:350px){#arBtns button{padding:11px 7px;font-size:12px}}
+#view.atHome.arFull:not(:fullscreen),#view.atHome.arFull{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:60!important;border-radius:0}
+#view.arFull #places,#view.arFull #expand,#arResult{display:none!important}
+#view.live #arWindow{inset:0}
+#view.live #arMessage{top:calc(14px + env(safe-area-inset-top));padding:10px 15px}
+#view.live #arBtns{background:#10241fda;border-radius:30px;padding:4px;bottom:calc(12px + env(safe-area-inset-bottom))}
+#view.arFull:not(.live) #arResult{display:flex!important;position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px;background:#fff;border-radius:26px;white-space:nowrap;z-index:6}
+#arResult button{color:#173b33;border-radius:24px;padding:12px 18px;font-weight:600;font-size:14px}
+#arResult #toModels{background:#173b33;color:white}
+#view.arFull #toolsHome{bottom:calc(10px + env(safe-area-inset-bottom))}
 </style>
+<div id="arResult"><button id="rescan">Tekrar tara</button><button id="toModels">Modeller</button></div>
 <div id="arStage" data-state="waiting">
 <div id="arWindow"><div id="arFeed"><video id="arVideo" muted autoplay playsinline></video><canvas id="arPreview"></canvas><canvas id="arLayer" width="480" height="896"></canvas><div id="arGuide"></div></div>
 <div role="status" id="arMessage">Kamera bekleniyor</div></div>
@@ -2518,7 +2528,8 @@ function locatePixels(data,w,h){
 const liveVideo=$('arVideo'),arStage=$('arStage'),arLayer=$('arLayer'),arFeed=$('arFeed')
 let liveSession=null
 function sourcePicker(warning=''){
- show('Evimde Gör','<p>Kapı kasasının dört köşesini kadraja alın. Seçtiğiniz model kapının üzerinde görünecek.</p>'+(warning?'<p id="arWarning"></p>':'')+'<button id="startAR">Kamerayla dene</button><button id="chooseHome">Fotoğraf seç</button><button id="sampleHome">Örnek girişle dene</button><p>Kamera görüntüsü cihazınızda işlenir. Sabitle ile kamerayı durdurup hizayı düzenleyebilirsiniz.</p>')
+ view.classList.remove('arFull')
+ show('Evimde Gör','<p>Kapı kasasının dört köşesini kadraja alın. Seçtiğiniz model kapının üzerinde görünecek.</p>'+(warning?'<p id="arWarning"></p>':'')+'<button id="startAR">Kamerayla dene</button><button id="chooseHome">Fotoğraf seç</button><button id="sampleHome">Örnek girişle dene</button><p>Kamera görüntüsü cihazınızda işlenir. Kapı algılandığında kısa süre sabit tutun. Görüntü otomatik sabitlenir ve kamera kapanır.</p>')
  if(warning)$('arWarning').textContent=warning
  $('startAR').onclick=beginAR
 }
@@ -2565,7 +2576,7 @@ function resizeAR(){
  const w=liveVideo.videoWidth,h=liveVideo.videoHeight,frame=$('arWindow')
  if(!frame.clientWidth||!frame.clientHeight)return
  // One source rectangle for tracking, display and freeze, including portrait Safari.
- const k=Math.min(frame.clientHeight/h,1.42*frame.clientWidth/w)
+ const k=Math.max(frame.clientHeight/h,frame.clientWidth/w)
  const width=Math.min(frame.clientWidth,Math.round(w*k)),height=Math.min(frame.clientHeight,Math.round(h*k))
  const sw=Math.min(w,width/k),sh=Math.min(h,height/k)
  s.crop=[(w-sw)/2,(h-sh)/2,sw,sh]
@@ -2576,7 +2587,7 @@ function resizeAR(){
  const preview=$('arPreview'),scale=Math.min(2,devicePixelRatio,1024/Math.max(width,height))
  preview.width=Math.round(width*scale);preview.height=Math.round(height*scale)
  if(s.aspect!==sw/sh){
-  s.aspect=sw/sh;s.track=s.candidate=null;s.generation++
+  s.aspect=sw/sh;s.stable=s.track=s.candidate=null;s.generation++
   cameraState('scan','Kapıyı çerçeveye alın')
  }
  if(s.track)placeLive(s.track)
@@ -2608,7 +2619,7 @@ function acceptFrame(s,q,light){
  }else if(q&&s.candidate&&gap(s.candidate,q)<.042){
   s.track=q;s.last=now;s.candidate=null
  }else{
-  s.candidate=q
+  s.stable=null;s.candidate=q
   if(!s.track||now-s.last>430){
    s.track=null
    cameraState('scan',now-s.started>5200?'Dilerseniz sabitleyip elle hizalayın':'Kapıyı çerçeveye alın')
@@ -2618,7 +2629,17 @@ function acceptFrame(s,q,light){
  s.light=.76*s.light+.24*light
  arLayer.style.filter='brightness('+Math.max(.65,Math.min(1.17,.54+s.light/300))+')'
  placeLive(s.track)
- cameraState('tracking',arStage.classList.contains('comparing')?'Mevcut kapı':angle>.02?'Örnek iç mekân':'Canlı yerleşim')
+ if(arStage.classList.contains('comparing')){
+  s.stable=null;cameraState('tracking','Mevcut kapı');return
+ }
+ cameraState('tracking','Kapı bulundu · Sabit tutun')
+ if(!s.stable||gap(s.stable.q,q)>.025||now-s.stable.last>450)
+  s.stable={q,start:now,count:0}
+ s.stable.last=now
+ if(++s.stable.count>=4&&now-s.stable.start>=450){
+  endAR()
+  setEntryFrame(s.sample,q)
+ }
 }
 function showFrames(s){
  const c=$('arPreview'),ctx=c.getContext('2d',{alpha:false})
@@ -2633,6 +2654,8 @@ function showFrames(s){
  update()
 }
 function scanVideo(s){
+ const sampleFrame=s.sample=document.createElement('canvas')
+ const full=sampleFrame.getContext('2d',{alpha:false})
  const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true})
  const next=()=>{if(liveSession===s)s.timer=setTimeout(sample,s.worker?65:150)}
  function sample(){
@@ -2642,7 +2665,12 @@ function scanVideo(s){
   const k=352/Math.max(s.crop[2],s.crop[3])
   const w=Math.round(s.crop[2]*k),h=Math.round(s.crop[3]*k)
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-  g.drawImage(liveVideo,...s.crop,0,0,w,h)
+  // Keep the exact frame being analysed until the worker returns its corners.
+  const scale=Math.min(1,1280/Math.max(s.crop[2],s.crop[3]))
+  const W=Math.round(s.crop[2]*scale),H=Math.round(s.crop[3]*scale)
+  if(sampleFrame.width!==W||sampleFrame.height!==H){sampleFrame.width=W;sampleFrame.height=H}
+  full.drawImage(liveVideo,...s.crop,0,0,W,H)
+  g.drawImage(sampleFrame,0,0,w,h)
   const pixels=g.getImageData(0,0,w,h).data
   let sum=0,n=0
   for(let i=1;i<pixels.length;i+=124){sum+=pixels[i];n++}
@@ -2669,7 +2697,8 @@ async function beginAR(){
  }
  modal.close();endAR();loadId++
  const s=liveSession={generation:0,light:145,started:performance.now()}
- view.classList.add('live')
+ view.classList.remove('big')
+ view.classList.add('live','arFull')
  stop();updateAngle();refresh();changePlace(true)
  cameraState('waiting','Kamera izni bekleniyor')
  try{
@@ -2697,6 +2726,8 @@ $('arOpen').onclick=()=>{
  $('swing').click()
 }
 $('arStop').onclick=()=>leaveAR()
+$('rescan').onclick=beginAR
+$('toModels').onclick=()=>{view.classList.remove('arFull');setHomeZoom(1)}
 $('arFreeze').onclick=()=>{
  if(!liveSession?.crop||liveVideo.readyState<2)return
  const crop=liveSession.crop
@@ -2709,6 +2740,7 @@ $('arFreeze').onclick=()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&liveSession)leaveAR()})
 window.addEventListener('pagehide',()=>{if(liveSession)leaveAR()})
 for(const id of ['quote','save'])$(id).addEventListener('click',()=>{if(liveSession)leaveAR()},true)
+
 
 
 const composite=$('composite'),surface=$('surface'),photoCtx=composite.getContext('2d',{willReadFrequently:true})
@@ -2846,6 +2878,7 @@ function paintHouse(){
  $('newPhoto').textContent='Değiştir'
 }
 function changePlace(on){
+ if(!on)view.classList.remove('arFull')
  if(!on&&liveSession)endAR()
  if(on){cancelAnimationFrame(frame);cancelShot();angle=opened?1.34:0;updateAngle()}atHome=on;view.classList.toggle('atHome',on)
  $('myHome').setAttribute('aria-pressed',on);$('showroom').setAttribute('aria-pressed',!on)
@@ -2898,7 +2931,7 @@ async function loadEntry(file){
  }catch{show('Fotoğraf açılamadı','<p>JPG, PNG veya WebP biçiminde başka bir fotoğraf seçin.</p>')}
 }
 function setEntryFrame(cv,tracked){
-  homeScaleMode=1;panX=panY=0;photo=cv;composite.width=cv.width;composite.height=cv.height
+  homeScaleMode=view.classList.contains('arFull')?0:1;panX=panY=0;photo=cv;composite.width=cv.width;composite.height=cv.height
   const dx=Math.min(.36,.21*cv.height/cv.width)
   points=[[.5-dx,.105],[.5+dx,.105],[.5+dx,.895],[.5-dx,.895]]
   const auto=tracked||locateFrame(photo)
