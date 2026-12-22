@@ -84,7 +84,9 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,94vw);color:inhe
 #view.live #arStage{display:block}
 #arWindow{position:absolute;inset:78px 0 68px;overflow:hidden}
 #arFeed{position:absolute;inset:0;margin:auto;overflow:hidden}
-#arFeed video{display:block;width:100%;height:100%;object-fit:fill}
+#arFeed video{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+#view #arPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#view #arGuide{box-sizing:border-box;top:50%;left:50%;transform:translate(-50%,-50%);max-height:80%;max-width:86%;aspect-ratio:auto}
 #view #arLayer{position:absolute;top:0;left:0;width:300px;height:560px;transform-origin:0 0;pointer-events:none;box-shadow:0 2px 9px #130e096b;will-change:transform}
 #arGuide{position:absolute;top:10%;left:50%;height:80%;aspect-ratio:1/1.92;transform:translateX(-50%);border:2px dashed #ffffffe0;border-radius:4px;box-shadow:0 0 0 100vmax #0c1a172d}
 #arGuide:before{content:'';position:absolute;left:0;right:0;height:2px;background:#8fffd2;animation:scanDoor 2s ease-in-out infinite alternate}
@@ -105,7 +107,7 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,94vw);color:inhe
 @media(max-width:350px){#arBtns button{padding:11px 7px;font-size:12px}}
 </style>
 <div id="arStage" data-state="waiting">
-<div id="arWindow"><div id="arFeed"><video id="arVideo" muted autoplay playsinline></video><canvas id="arLayer" width="480" height="896"></canvas><div id="arGuide"></div></div>
+<div id="arWindow"><div id="arFeed"><video id="arVideo" muted autoplay playsinline></video><canvas id="arPreview"></canvas><canvas id="arLayer" width="480" height="896"></canvas><div id="arGuide"></div></div>
 <div role="status" id="arMessage">Kamera bekleniyor</div></div>
 <div id="arBtns"><button id="arCompare">Önce</button><button id="arOpen">Kapıyı aç</button><button id="arFreeze">Sabitle</button><button id="arStop" aria-label="Kamerayı kapat">Kapat</button></div>
 </div>
@@ -2424,7 +2426,7 @@ function locatePixels(data,w,h){
  const gap=b.x-a.x
  const outer=(edges,base,dir)=>edges.filter(l=>l.score>Math.max(22,base.score*.39)&&(l.x-base.x)*dir>0&&(l.x-base.x)*dir<gap*.18&&Math.abs(l.slope-base.slope)<.055).sort((v,u)=>dir*(u.x-v.x))[0]||base
  a=outer(left,a,-1);b=outer(right,b,1)
- const span=b.x-a.x,x0=Math.ceil(a.x+.04*span),x1=Math.floor(b.x-.04*span)
+ let span=b.x-a.x,x0=Math.ceil(a.x+.04*span),x1=Math.floor(b.x-.04*span)
  const edge=(top)=>{
   const lines=best(false,x0,x1,top?2:.63*h,top?.38*h:h-2,top?1:-1)
   const rank=l=>l.score+(top?-1:1)*l.x/h*95
@@ -2433,7 +2435,25 @@ function locatePixels(data,w,h){
   if(!top&&line.x>h*.93)return {x:h,slope:0,mid:w/2}
   return line
  }
- const top=edge(true),bottom=edge(false)
+ let top=edge(true),bottom=edge(false)
+ // For wide or foreshortened openings, check alternate jamb pairs before
+ // rejecting a frame. Use the lintel and threshold to estimate the right span.
+ if(top&&bottom&&bottom.x-top.x<span*1.56){
+  const height=bottom.x-top.x
+  let bestPair=null,rank=-Infinity
+  for(const l of left)for(const r of right){
+   const width=r.x-l.x
+   if(l.score<28||r.score<28||width<height*.38||width>height*.71)continue
+   const value=l.score+r.score-175*Math.abs(width/height-.62)-70*Math.abs((l.x+r.x)/w-1)-35*Math.abs(l.slope-r.slope)
+   if(value>rank){bestPair=[l,r];rank=value}
+  }
+  if(bestPair&&rank>57){
+   a=bestPair[0];b=bestPair[1];span=b.x-a.x
+   x0=Math.ceil(a.x+.04*span);x1=Math.floor(b.x-.04*span)
+   top=edge(true);bottom=edge(false)
+  }
+ }
+
  if(!top||top.score<23||bottom.x-top.x<span*1.32||bottom.x-top.x>span*2.85)return null
  // A recessed frame can be lighter than its surround. Check that the lintel
  // terminates at two long inward-facing edges before replacing the outer fit.
@@ -2494,6 +2514,7 @@ function locatePixels(data,w,h){
 
 
 
+
 const liveVideo=$('arVideo'),arStage=$('arStage'),arLayer=$('arLayer'),arFeed=$('arFeed')
 let liveSession=null
 function sourcePicker(warning=''){
@@ -2512,6 +2533,8 @@ function endAR(){
  if(!session)return
  liveSession=null
  clearTimeout(session.timer);clearTimeout(session.timeout)
+ cancelAnimationFrame(session.paintId)
+ $('arPreview').width=1
  session.worker?.terminate()
  session.stream?.getTracks().forEach(t=>t.stop())
  liveVideo.pause();liveVideo.srcObject=null
@@ -2540,10 +2563,20 @@ function resizeAR(){
  const s=liveSession
  if(!s||!liveVideo.videoWidth)return
  const w=liveVideo.videoWidth,h=liveVideo.videoHeight,frame=$('arWindow')
- const k=Math.min(frame.clientWidth/w,frame.clientHeight/h)
- arFeed.style.width=Math.round(w*k)+'px';arFeed.style.height=Math.round(h*k)+'px'
- if(s.aspect!==w/h){
-  s.aspect=w/h;s.track=s.candidate=null;s.generation++
+ if(!frame.clientWidth||!frame.clientHeight)return
+ // One source rectangle for tracking, display and freeze, including portrait Safari.
+ const k=Math.min(frame.clientHeight/h,1.42*frame.clientWidth/w)
+ const width=Math.min(frame.clientWidth,Math.round(w*k)),height=Math.min(frame.clientHeight,Math.round(h*k))
+ const sw=Math.min(w,width/k),sh=Math.min(h,height/k)
+ s.crop=[(w-sw)/2,(h-sh)/2,sw,sh]
+ arFeed.style.width=width+'px';arFeed.style.height=height+'px'
+ const guideHeight=Math.min(height*.73,width*1.62)
+ $('arGuide').style.width=Math.round(guideHeight*.55)+'px'
+ $('arGuide').style.height=Math.round(guideHeight)+'px'
+ const preview=$('arPreview'),scale=Math.min(2,devicePixelRatio,1024/Math.max(width,height))
+ preview.width=Math.round(width*scale);preview.height=Math.round(height*scale)
+ if(s.aspect!==sw/sh){
+  s.aspect=sw/sh;s.track=s.candidate=null;s.generation++
   cameraState('scan','Kapıyı çerçeveye alın')
  }
  if(s.track)placeLive(s.track)
@@ -2587,17 +2620,29 @@ function acceptFrame(s,q,light){
  placeLive(s.track)
  cameraState('tracking',arStage.classList.contains('comparing')?'Mevcut kapı':angle>.02?'Örnek iç mekân':'Canlı yerleşim')
 }
+function showFrames(s){
+ const c=$('arPreview'),ctx=c.getContext('2d',{alpha:false})
+ let last=-1
+ function update(){
+  if(liveSession!==s)return
+  if(s.crop&&liveVideo.readyState>=2&&last!==liveVideo.currentTime){
+   last=liveVideo.currentTime;ctx.drawImage(liveVideo,...s.crop,0,0,c.width,c.height)
+  }
+  s.paintId=requestAnimationFrame(update)
+ }
+ update()
+}
 function scanVideo(s){
  const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true})
  const next=()=>{if(liveSession===s)s.timer=setTimeout(sample,s.worker?65:150)}
  function sample(){
   if(s!==liveSession)return
-  if(liveVideo.readyState<2||liveVideo.currentTime===s.time){next();return}
+  if(!s.crop||liveVideo.readyState<2||liveVideo.currentTime===s.time){next();return}
   s.time=liveVideo.currentTime
-  const k=352/Math.max(liveVideo.videoWidth,liveVideo.videoHeight)
-  const w=Math.round(liveVideo.videoWidth*k),h=Math.round(liveVideo.videoHeight*k)
-  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;resizeAR()}
-  g.drawImage(liveVideo,0,0,w,h)
+  const k=352/Math.max(s.crop[2],s.crop[3])
+  const w=Math.round(s.crop[2]*k),h=Math.round(s.crop[3]*k)
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  g.drawImage(liveVideo,...s.crop,0,0,w,h)
   const pixels=g.getImageData(0,0,w,h).data
   let sum=0,n=0
   for(let i=1;i<pixels.length;i+=124){sum+=pixels[i];n++}
@@ -2637,7 +2682,7 @@ async function beginAR(){
   await liveVideo.play()
   if(s!==liveSession)return
   clearTimeout(s.timeout);resizeAR();s.started=performance.now()
-  drawLiveDoor();scanVideo(s)
+  drawLiveDoor();showFrames(s);scanVideo(s)
  }catch(err){
   if(s!==liveSession)return
   leaveAR(err.name==='NotAllowedError'?'Kamera izni verilmedi. Tarayıcının site ayarlarından izin verebilir veya fotoğraf seçebilirsiniz.':err.name==='NotFoundError'?'Bu cihazda kamera bulunamadı.':'Kamera açılamadı. Kamerayı kullanan diğer uygulamaları kapatıp tekrar deneyin.')
@@ -2653,16 +2698,18 @@ $('arOpen').onclick=()=>{
 }
 $('arStop').onclick=()=>leaveAR()
 $('arFreeze').onclick=()=>{
- if(!liveSession||liveVideo.readyState<2)return
- const cv=document.createElement('canvas'),r=Math.min(1,1600/Math.max(liveVideo.videoWidth,liveVideo.videoHeight))
- cv.width=Math.round(liveVideo.videoWidth*r);cv.height=Math.round(liveVideo.videoHeight*r)
- cv.getContext('2d').drawImage(liveVideo,0,0,cv.width,cv.height)
+ if(!liveSession?.crop||liveVideo.readyState<2)return
+ const crop=liveSession.crop
+ const cv=document.createElement('canvas'),r=Math.min(1,1600/Math.max(crop[2],crop[3]))
+ cv.width=Math.round(crop[2]*r);cv.height=Math.round(crop[3]*r)
+ cv.getContext('2d').drawImage(liveVideo,...crop,0,0,cv.width,cv.height)
  const q=liveSession.track
  endAR();setEntryFrame(cv,q)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&liveSession)leaveAR()})
 window.addEventListener('pagehide',()=>{if(liveSession)leaveAR()})
 for(const id of ['quote','save'])$(id).addEventListener('click',()=>{if(liveSession)leaveAR()},true)
+
 
 const composite=$('composite'),surface=$('surface'),photoCtx=composite.getContext('2d',{willReadFrequently:true})
 let automatic=false,photo=null,points=[],editing=false,original=false,atHome=false,loadId=0
