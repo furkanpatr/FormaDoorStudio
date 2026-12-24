@@ -132,7 +132,7 @@ dialog{border:0;border-radius:20px;padding:28px;width:min(440px,94vw);color:inhe
 <section><div class="row"><h2>Yüzey kaplaması</h2><small id="finish"></small></div><div class="grid woods" id="woods"></div><button hidden id="originalFinish">Orijinal kaplama</button></section>
 <section><div class="row"><h2>Kol modeli</h2><small id="metal"></small></div><div id="handles"></div><div class="row alloy"><h2>Metal bitişi</h2><small id="alloyLabel"></small></div><div class="grid metals" id="metals"></div></section>
 <details><summary><i data-i="size"></i>Ölçüler<small id="dims"></small><i data-i="down"></i></summary><div class="fields"><label>En (cm)<select id="wide"><option>90</option><option selected>100</option><option>110</option><option>120</option></select></label><label>Boy (cm)<select id="tall"><option>200</option><option selected>210</option><option>220</option><option>230</option><option>240</option></select></label></div></details>
-<details><summary><i data-i="door"></i>Açılış yönü<small id="side"></small><i data-i="down"></i></summary><div class="fields"><label>Dışarıdan bakıldığında<select id="hinge"><option value="1">Sol menteşe</option><option value="-1">Sağ menteşe</option></select></label></div></details>
+<details><summary><i data-i="door"></i>Açılış yönü<small id="side"></small><i data-i="down"></i></summary><div class="fields"><label>Dışarıdan bakıldığında<select id="hinge"><option value="1">Sol menteşe</option><option value="-1" selected>Sağ menteşe</option></select></label></div></details>
 <details><summary><i data-i="key"></i>Kilit sistemi<small id="lockText"></small><i data-i="down"></i></summary><div class="fields"><label>Kilit seçimi<select id="lock"><option>Mekanik</option><option>Akıllı kilit</option></select></label><button id="lockToggle" type="button" style="padding:12px;border-radius:10px;background:#e6ede9;color:#153931;align-self:end">Kapıyı kilitle</button></div></details>
 </div><footer><div><small>Seçilen model</small><strong id="selectedModel"></strong></div><button class="dark" id="quote">Teklif iste<i data-i="arrow"></i></button></footer></aside></main>
 <dialog id="modal"></dialog><div id="toast" hidden></div>
@@ -1915,7 +1915,7 @@ function doorFinish(index){
 
 renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.6:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
 const controls=new T.OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.minPolarAngle=1.13;controls.maxPolarAngle=1.92;controls.rotateSpeed=.62;
-const defaults={handle:0,model:3,wood:0,metal:0,w:100,h:210,hinge:1,lock:0};
+const defaults={handle:0,model:3,wood:0,metal:0,w:100,h:210,hinge:-1,lock:0};
 let st={...defaults},inside=false,opened=false,angle=0,dist=5;
 const palette={"surfaces":["Doğal ceviz","Açık meşe","Füme meşe","Antrasit","Kum beji","Rustik çam","Koyu panel","Adaçayı","Gece mavisi","Porselen","Bordo","Grafit"],"paints":["#69796d","#253c50","#eee8d9","#633439","#393a40"],"metals":["Fırçalı pirinç","Mat siyah","Saten krom","Bakır","Şampanya","Rutenyum","Eskitme bronz","Roz altın"],"colors":["#ba9155","#282828","#b6b5b1","#aa6545","#d6bf96","#59616b","#78573a","#d49c88"],"handles":["Orijinal","Silindir","Köşeli","Deri sargı","Kemer","Çift profil"]},woods=['ceviz','mese','tutun','antrasit','kum','rough_pine_door','dark_paneled_wood'],colors=palette.colors;
 const group=(p,x=0,y=0,z=0)=>{let o=new T.Group();p.add(o);o.position.set(x,y,z);return o};
@@ -2286,7 +2286,7 @@ const byId=id=>catalog.findIndex(j=>j.id===id)
 function setProduct(i){
  const next=catalog[i-3],now=entry()
  if(next!==now){
-  st.hinge=next?.initial.side??1;st.source=!!next;st.product=next?.id
+  st.source=!!next;st.product=next?.id
  }
  st.model=i
  if(next!==now){st.handle=0;st.lock=0;doorLocked=false;stop();inside=false;cancelShot()}
